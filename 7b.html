@@ -428,7 +428,10 @@ document.write(`
                 <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#topological-sorting">Topological Sorting</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#longest-path-in-a-dag-topological-sort-dp">Longest Path in a DAG: Topological Sort + DP</a><ul class="nav section-nav flex-column">
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#reconstructing-the-longest-path">Reconstructing the Longest Path</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#reconstructing-the-longest-path">Reconstructing the Longest Path</a><ul class="nav section-nav flex-column">
+<li class="toc-h5 nav-item toc-entry"><a class="reference internal nav-link" href="#critical-path-with-task-durations">Critical Path with Task Durations</a></li>
+</ul>
+</li>
 </ul>
 </li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#problems">Problems</a></li>
@@ -603,6 +606,72 @@ document.write(`
 </div>
 <p>When multiple longest paths exist, this returns one of them.</p>
 <p>Both versions take <code class="docutils literal notranslate"><span class="pre">O(V</span> <span class="pre">+</span> <span class="pre">E)</span></code> time and use <code class="docutils literal notranslate"><span class="pre">O(V</span> <span class="pre">+</span> <span class="pre">E)</span></code> space.</p>
+<section id="critical-path-with-task-durations">
+<h5>Critical Path with Task Durations<a class="headerlink" href="#critical-path-with-task-durations" title="Link to this heading">#</a></h5>
+<p>When nodes are tasks with nonnegative durations, the longest path is measured by the sum of task durations. Each dependency <code class="docutils literal notranslate"><span class="pre">(a,</span> <span class="pre">b)</span></code> means task <code class="docutils literal notranslate"><span class="pre">a</span></code> must finish before task <code class="docutils literal notranslate"><span class="pre">b</span></code> can start. If independent tasks can run in parallel, a task’s earliest start time is the latest finish time among its prerequisites. The <strong>critical path</strong> is a chain of tasks that determines the earliest time the whole project can finish.</p>
+<p>Process tasks in topological order so each prerequisite’s finish time is already known. For each task, record the prerequisite that finishes last in <code class="docutils literal notranslate"><span class="pre">parent</span></code>. Follow these pointers backward from the task with the latest finish time to recover a critical path.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="linenos"> 1</span><span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">defaultdict</span><span class="p">,</span> <span class="n">deque</span>
+<span class="linenos"> 2</span>
+<span class="linenos"> 3</span>
+<span class="linenos"> 4</span><span class="k">def</span><span class="w"> </span><span class="nf">execution_order</span><span class="p">(</span>
+<span class="linenos"> 5</span>    <span class="n">tasks</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">deps</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span>
+<span class="linenos"> 6</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="linenos"> 7</span><span class="w">    </span><span class="sd">"""Return a topological order, or None if there is a cycle."""</span>
+<span class="linenos"> 8</span>    <span class="n">successors</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">list</span><span class="p">)</span>
+<span class="linenos"> 9</span>    <span class="n">indegree</span> <span class="o">=</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">tasks</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+<span class="linenos">10</span>    <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">deps</span><span class="p">:</span>
+<span class="linenos">11</span>        <span class="n">successors</span><span class="p">[</span><span class="n">a</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
+<span class="linenos">12</span>        <span class="n">indegree</span><span class="p">[</span><span class="n">b</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+<span class="linenos">13</span>
+<span class="linenos">14</span>    <span class="n">queue</span> <span class="o">=</span> <span class="n">deque</span><span class="p">(</span><span class="n">t</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">tasks</span> <span class="k">if</span> <span class="n">indegree</span><span class="p">[</span><span class="n">t</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span>
+<span class="linenos">15</span>    <span class="n">order</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="linenos">16</span>    <span class="k">while</span> <span class="n">queue</span><span class="p">:</span>
+<span class="linenos">17</span>        <span class="n">task</span> <span class="o">=</span> <span class="n">queue</span><span class="o">.</span><span class="n">popleft</span><span class="p">()</span>
+<span class="linenos">18</span>        <span class="n">order</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">task</span><span class="p">)</span>
+<span class="linenos">19</span>        <span class="k">for</span> <span class="n">successor</span> <span class="ow">in</span> <span class="n">successors</span><span class="p">[</span><span class="n">task</span><span class="p">]:</span>
+<span class="linenos">20</span>            <span class="n">indegree</span><span class="p">[</span><span class="n">successor</span><span class="p">]</span> <span class="o">-=</span> <span class="mi">1</span>
+<span class="linenos">21</span>            <span class="k">if</span> <span class="n">indegree</span><span class="p">[</span><span class="n">successor</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+<span class="linenos">22</span>                <span class="n">queue</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">successor</span><span class="p">)</span>
+<span class="linenos">23</span>
+<span class="linenos">24</span>    <span class="k">return</span> <span class="n">order</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">order</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">tasks</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+<span class="linenos">25</span>
+<span class="linenos">26</span>
+<span class="linenos">27</span><span class="k">def</span><span class="w"> </span><span class="nf">critical_path</span><span class="p">(</span>
+<span class="linenos">28</span>    <span class="n">durations</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span> <span class="n">deps</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span>
+<span class="linenos">29</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="linenos">30</span>    <span class="n">order</span> <span class="o">=</span> <span class="n">execution_order</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">durations</span><span class="p">),</span> <span class="n">deps</span><span class="p">)</span>
+<span class="linenos">31</span>    <span class="k">if</span> <span class="n">order</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+<span class="linenos">32</span>        <span class="k">return</span> <span class="kc">None</span>
+<span class="linenos">33</span>
+<span class="linenos">34</span>    <span class="n">preds</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">list</span><span class="p">)</span>
+<span class="linenos">35</span>    <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">deps</span><span class="p">:</span>
+<span class="linenos">36</span>        <span class="n">preds</span><span class="p">[</span><span class="n">b</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">a</span><span class="p">)</span>
+<span class="linenos">37</span>
+<span class="linenos">38</span>    <span class="n">finish</span><span class="p">,</span> <span class="n">parent</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">{}</span>
+<span class="linenos">39</span>    <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">order</span><span class="p">:</span>
+<span class="linenos">40</span>        <span class="n">best</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">preds</span><span class="p">[</span><span class="n">t</span><span class="p">],</span> <span class="n">key</span><span class="o">=</span><span class="n">finish</span><span class="o">.</span><span class="fm">__getitem__</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<span class="linenos">41</span>        <span class="n">parent</span><span class="p">[</span><span class="n">t</span><span class="p">]</span> <span class="o">=</span> <span class="n">best</span>
+<span class="linenos">42</span>        <span class="n">finish</span><span class="p">[</span><span class="n">t</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">finish</span><span class="p">[</span><span class="n">best</span><span class="p">]</span> <span class="k">if</span> <span class="n">best</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="n">durations</span><span class="p">[</span><span class="n">t</span><span class="p">]</span>
+<span class="linenos">43</span>
+<span class="linenos">44</span>    <span class="k">if</span> <span class="ow">not</span> <span class="n">finish</span><span class="p">:</span>
+<span class="linenos">45</span>        <span class="k">return</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="p">[])</span>
+<span class="linenos">46</span>    <span class="n">end</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">finish</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">finish</span><span class="o">.</span><span class="fm">__getitem__</span><span class="p">)</span>
+<span class="linenos">47</span>    <span class="n">path</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="linenos">48</span>    <span class="n">node</span> <span class="o">=</span> <span class="n">end</span>
+<span class="linenos">49</span>    <span class="k">while</span> <span class="n">node</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+<span class="linenos">50</span>        <span class="n">path</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">node</span><span class="p">)</span>
+<span class="linenos">51</span>        <span class="n">node</span> <span class="o">=</span> <span class="n">parent</span><span class="p">[</span><span class="n">node</span><span class="p">]</span>
+<span class="linenos">52</span>    <span class="k">return</span> <span class="n">finish</span><span class="p">[</span><span class="n">end</span><span class="p">],</span> <span class="n">path</span><span class="p">[::</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+<span class="linenos">53</span>
+<span class="linenos">54</span>
+<span class="linenos">55</span><span class="n">durations</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"design"</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"build"</span><span class="p">:</span> <span class="mi">5</span><span class="p">,</span> <span class="s2">"docs"</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"ship"</span><span class="p">:</span> <span class="mi">1</span><span class="p">}</span>
+<span class="linenos">56</span><span class="n">deps</span> <span class="o">=</span> <span class="p">[(</span><span class="s2">"design"</span><span class="p">,</span> <span class="s2">"build"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"design"</span><span class="p">,</span> <span class="s2">"docs"</span><span class="p">),</span>
+<span class="linenos">57</span>        <span class="p">(</span><span class="s2">"build"</span><span class="p">,</span> <span class="s2">"ship"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"docs"</span><span class="p">,</span> <span class="s2">"ship"</span><span class="p">)]</span>
+<span class="linenos">58</span><span class="nb">print</span><span class="p">(</span><span class="n">critical_path</span><span class="p">(</span><span class="n">durations</span><span class="p">,</span> <span class="n">deps</span><span class="p">))</span>  <span class="c1"># (8, ['design', 'build', 'ship'])</span>
+</pre></div>
+</div>
+<p>Every task in a dependency must have an entry in <code class="docutils literal notranslate"><span class="pre">durations</span></code>. The function returns <code class="docutils literal notranslate"><span class="pre">None</span></code> for cyclic dependencies and <code class="docutils literal notranslate"><span class="pre">(0,</span> <span class="pre">[])</span></code> for an empty project. If multiple paths tie, it returns one of them. Time and auxiliary space are both <code class="docutils literal notranslate"><span class="pre">O(V</span> <span class="pre">+</span> <span class="pre">E)</span></code> for <code class="docutils literal notranslate"><span class="pre">V</span></code> tasks and <code class="docutils literal notranslate"><span class="pre">E</span></code> dependencies.</p>
+</section>
 </section>
 </section>
 <section id="problems">
@@ -737,7 +806,10 @@ It has two primary operations: <strong>find</strong> and <strong>union</strong>:
     <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#topological-sorting">Topological Sorting</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#longest-path-in-a-dag-topological-sort-dp">Longest Path in a DAG: Topological Sort + DP</a><ul class="nav section-nav flex-column">
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#reconstructing-the-longest-path">Reconstructing the Longest Path</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#reconstructing-the-longest-path">Reconstructing the Longest Path</a><ul class="nav section-nav flex-column">
+<li class="toc-h5 nav-item toc-entry"><a class="reference internal nav-link" href="#critical-path-with-task-durations">Critical Path with Task Durations</a></li>
+</ul>
+</li>
 </ul>
 </li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#problems">Problems</a></li>
