@@ -12,6 +12,7 @@ chapters:
   - file: 1b # lists, sets, stacks, and queues
   - file: 1c # dictionaries, heaps
   - file: 1d # classes
+  - file: 1e # 3P Libraries
 - file: "3" # intro to strings, arrays, and hashing problems
   sections:
   - file: 3a # Two Pointers
