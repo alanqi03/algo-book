@@ -427,9 +427,24 @@ document.write(`
             </div>
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#setting-up-a-virtual-environment">Setting Up a Virtual Environment</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fastapi-build-a-rest-api">FastAPI — Build a REST API</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#httpx-make-api-requests">HTTPX — Make API Requests</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pytest-test-your-code">pytest — Test Your Code</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#httpx-make-api-requests">HTTPX — Make API Requests</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#synchronous-requests">Synchronous Requests</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#query-parameters-headers-and-request-bodies">Query Parameters, Headers, and Request Bodies</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#error-handling">Error Handling</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#reuse-a-client">Reuse a Client</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#asynchronous-requests">Asynchronous Requests</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pytest-test-your-code">pytest — Test Your Code</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery-and-common-commands">Discovery and Common Commands</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#writing-tests">Writing Tests</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#parametrize">Parametrize</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fixtures">Fixtures</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#testing-the-fastapi-endpoint">Testing the FastAPI Endpoint</a></li>
+</ul>
+</li>
 </ul>
             </nav>
         </div>
@@ -444,10 +459,25 @@ document.write(`
   <section class="tex2jax_ignore mathjax_ignore" id="p-libraries">
 <h1>3P Libraries<a class="headerlink" href="#p-libraries" title="Link to this heading">#</a></h1>
 <p>Third-party (3P) libraries are Python packages you install separately. <strong>FastAPI</strong> serves HTTP requests, <strong>HTTPX</strong> sends them, and <strong>pytest</strong> checks that your code behaves as expected.</p>
-<p>To try these examples, install the packages in a virtual environment:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'fastapi[standard]'</span><span class="w"> </span>httpx<span class="w"> </span>pytest
+<section id="setting-up-a-virtual-environment">
+<h2>Setting Up a Virtual Environment<a class="headerlink" href="#setting-up-a-virtual-environment" title="Link to this heading">#</a></h2>
+<p>A virtual environment keeps this project’s packages separate from other Python projects. Create and activate it from your project directory.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># macOS/Linux</span>
+python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
+<span class="nb">source</span><span class="w"> </span>.venv/bin/activate
 </pre></div>
 </div>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="c"># Windows PowerShell</span>
+<span class="n">py</span> <span class="n">-m</span> <span class="n">venv</span> <span class="p">.</span><span class="n">venv</span>
+<span class="p">.\.</span><span class="n">venv</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">Activate</span><span class="p">.</span><span class="n">ps1</span>
+</pre></div>
+</div>
+<p>If your project already lists its dependencies, run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">-r</span> <span class="pre">requirements.txt</span></code>. For a fresh project, install the packages directly.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>fastapi<span class="w"> </span><span class="s2">"uvicorn[standard]"</span><span class="w"> </span>pydantic<span class="w"> </span>requests<span class="w"> </span>httpx<span class="w"> </span>pytest
+</pre></div>
+</div>
+<p>Run <code class="docutils literal notranslate"><span class="pre">deactivate</span></code> when you’re done. <a class="reference external" href="https://docs.python.org/3/library/venv.html">Python virtual environment docs</a></p>
+</section>
 <section id="fastapi-build-a-rest-api">
 <h2>FastAPI — Build a REST API<a class="headerlink" href="#fastapi-build-a-rest-api" title="Link to this heading">#</a></h2>
 <p>Save this as <code class="docutils literal notranslate"><span class="pre">main.py</span></code>. The decorator maps <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/items/{item_id}</span></code> to the function. FastAPI uses the <code class="docutils literal notranslate"><span class="pre">int</span></code> annotation to parse and validate the path parameter and returns the dictionary as JSON.</p>
@@ -461,19 +491,81 @@ document.write(`
     <span class="k">return</span> <span class="p">{</span><span class="s2">"item_id"</span><span class="p">:</span> <span class="n">item_id</span><span class="p">}</span>
 </pre></div>
 </div>
-<p>Run <code class="docutils literal notranslate"><span class="pre">fastapi</span> <span class="pre">dev</span> <span class="pre">main.py</span></code>. Visit <a class="reference external" href="http://127.0.0.1:8000/docs">the local API docs</a> to try the endpoint in your browser. <a class="reference external" href="https://fastapi.tiangolo.com/tutorial/first-steps/">FastAPI tutorial</a></p>
+<p>Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">uvicorn</span> <span class="pre">main:app</span> <span class="pre">--reload</span></code>. Visit <a class="reference external" href="http://127.0.0.1:8000/docs">the local API docs</a> to try the endpoint in your browser. <a class="reference external" href="https://fastapi.tiangolo.com/tutorial/first-steps/">FastAPI tutorial</a></p>
 </section>
 <section id="httpx-make-api-requests">
 <h2>HTTPX — Make API Requests<a class="headerlink" href="#httpx-make-api-requests" title="Link to this heading">#</a></h2>
-<p>With FastAPI running, try this in another terminal. A <strong>synchronous</strong> request makes the calling code wait for the response. Call <code class="docutils literal notranslate"><span class="pre">raise_for_status()</span></code> to surface an unsuccessful HTTP response before parsing the JSON.</p>
+<section id="synchronous-requests">
+<h3>Synchronous Requests<a class="headerlink" href="#synchronous-requests" title="Link to this heading">#</a></h3>
+<p>With FastAPI running, try this in another terminal. A synchronous request waits for the response before the calling code continues.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">httpx</span>
 
-<span class="k">with</span> <span class="n">httpx</span><span class="o">.</span><span class="n">Client</span><span class="p">(</span><span class="n">timeout</span><span class="o">=</span><span class="mf">5.0</span><span class="p">)</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>
-    <span class="n">response</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"http://127.0.0.1:8000/items/42"</span><span class="p">)</span>
-    <span class="n">response</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
-    <span class="nb">print</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">())</span>  <span class="c1"># {'item_id': 42}</span>
+<span class="n">resp</span> <span class="o">=</span> <span class="n">httpx</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"http://127.0.0.1:8000/items/42"</span><span class="p">)</span>
+<span class="n">resp</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">resp</span><span class="o">.</span><span class="n">status_code</span><span class="p">)</span>  <span class="c1"># 200</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">resp</span><span class="o">.</span><span class="n">text</span><span class="p">)</span>         <span class="c1"># Response body as a string</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">resp</span><span class="o">.</span><span class="n">json</span><span class="p">())</span>       <span class="c1"># {'item_id': 42}</span>
 </pre></div>
 </div>
+</section>
+<section id="query-parameters-headers-and-request-bodies">
+<h3>Query Parameters, Headers, and Request Bodies<a class="headerlink" href="#query-parameters-headers-and-request-bodies" title="Link to this heading">#</a></h3>
+<p>Replace <code class="docutils literal notranslate"><span class="pre">https://api.example.com</span></code> and <code class="docutils literal notranslate"><span class="pre">TOKEN</span></code> in these examples with your API URL and credentials. HTTPX encodes <code class="docutils literal notranslate"><span class="pre">params=</span></code> into the URL query string. It accepts a mapping or a sequence of key-value pairs and converts values such as integers and booleans to strings. Use <code class="docutils literal notranslate"><span class="pre">json=</span></code> to encode a JSON body and set its content type.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">httpx</span>
+
+<span class="n">url</span> <span class="o">=</span> <span class="s2">"https://api.example.com/posts"</span>
+<span class="n">post_id</span> <span class="o">=</span> <span class="mi">1</span>
+
+<span class="n">httpx</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+    <span class="n">url</span><span class="p">,</span>
+    <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"q"</span><span class="p">:</span> <span class="s2">"python"</span><span class="p">,</span> <span class="s2">"limit"</span><span class="p">:</span> <span class="mi">10</span><span class="p">},</span>  <span class="c1"># ?q=python&amp;limit=10</span>
+    <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s2">"Authorization"</span><span class="p">:</span> <span class="s2">"Bearer TOKEN"</span><span class="p">},</span>
+    <span class="n">timeout</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">httpx</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">url</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">post_id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>           <span class="c1"># Put the ID in the URL path.</span>
+<span class="n">httpx</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Ana"</span><span class="p">})</span>
+<span class="n">httpx</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">follow_redirects</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># Opt in to following redirects.</span>
+</pre></div>
+</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">httpx.put()</span></code>, <code class="docutils literal notranslate"><span class="pre">httpx.patch()</span></code>, or <code class="docutils literal notranslate"><span class="pre">httpx.delete()</span></code> for those HTTP methods. HTTPX defaults to a five-second network inactivity timeout and leaves redirects for the caller to handle. <a class="reference external" href="https://www.python-httpx.org/quickstart/">HTTPX quickstart</a> · <a class="reference external" href="https://www.python-httpx.org/advanced/timeouts/">Timeouts</a></p>
+</section>
+<section id="error-handling">
+<h3>Error Handling<a class="headerlink" href="#error-handling" title="Link to this heading">#</a></h3>
+<p>Check the status before parsing the body. <code class="docutils literal notranslate"><span class="pre">raise_for_status()</span></code> raises <code class="docutils literal notranslate"><span class="pre">HTTPStatusError</span></code> for responses outside the 2xx range, including redirects you haven’t followed.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">json</span><span class="w"> </span><span class="kn">import</span> <span class="n">JSONDecodeError</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">httpx</span>
+
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">resp</span> <span class="o">=</span> <span class="n">httpx</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"https://api.example.com/posts/1"</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mf">10.0</span><span class="p">)</span>
+    <span class="n">resp</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+    <span class="n">post</span> <span class="o">=</span> <span class="n">resp</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+<span class="k">except</span> <span class="n">httpx</span><span class="o">.</span><span class="n">HTTPStatusError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Bad status:"</span><span class="p">,</span> <span class="n">exc</span><span class="o">.</span><span class="n">response</span><span class="o">.</span><span class="n">status_code</span><span class="p">)</span>
+<span class="k">except</span> <span class="n">httpx</span><span class="o">.</span><span class="n">RequestError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Request failed:"</span><span class="p">,</span> <span class="n">exc</span><span class="p">)</span>  <span class="c1"># Includes timeouts and DNS failures.</span>
+<span class="k">except</span> <span class="n">JSONDecodeError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Invalid JSON:"</span><span class="p">,</span> <span class="n">exc</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="reuse-a-client">
+<h3>Reuse a Client<a class="headerlink" href="#reuse-a-client" title="Link to this heading">#</a></h3>
+<p>Use one <code class="docutils literal notranslate"><span class="pre">Client</span></code> for multiple requests to share settings and reuse connections. The <code class="docutils literal notranslate"><span class="pre">with</span></code> block closes the client when you leave it. <a class="reference external" href="https://www.python-httpx.org/advanced/clients/">HTTPX clients guide</a></p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">httpx</span>
+
+<span class="k">with</span> <span class="n">httpx</span><span class="o">.</span><span class="n">Client</span><span class="p">(</span>
+    <span class="n">base_url</span><span class="o">=</span><span class="s2">"https://api.example.com"</span><span class="p">,</span>
+    <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s2">"Authorization"</span><span class="p">:</span> <span class="s2">"Bearer TOKEN"</span><span class="p">},</span>
+    <span class="n">timeout</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span>
+<span class="p">)</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>
+    <span class="n">users</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/users"</span><span class="p">)</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+    <span class="n">client</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/users"</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Ben"</span><span class="p">})</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+</pre></div>
+</div>
+</section>
+<section id="asynchronous-requests">
+<h3>Asynchronous Requests<a class="headerlink" href="#asynchronous-requests" title="Link to this heading">#</a></h3>
 <p>Use <strong>asynchronous</strong> requests when your program already uses <code class="docutils literal notranslate"><span class="pre">asyncio</span></code> and should let other tasks run while waiting for network I/O. Use <code class="docutils literal notranslate"><span class="pre">AsyncClient</span></code> and <code class="docutils literal notranslate"><span class="pre">await</span></code> the request.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 
@@ -490,11 +582,131 @@ document.write(`
 <span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
 </pre></div>
 </div>
-<p>Use <code class="docutils literal notranslate"><span class="pre">params={...}</span></code> to send query parameters and <code class="docutils literal notranslate"><span class="pre">json={...}</span></code> to send a JSON body with methods such as <code class="docutils literal notranslate"><span class="pre">post()</span></code>. <a class="reference external" href="https://www.python-httpx.org/quickstart/">HTTPX quickstart</a> · <a class="reference external" href="https://www.python-httpx.org/async/">Async guide</a></p>
+<p>Run the FastAPI app before trying this local example. <a class="reference external" href="https://www.python-httpx.org/async/">HTTPX async guide</a></p>
+</section>
 </section>
 <section id="pytest-test-your-code">
 <h2>pytest — Test Your Code<a class="headerlink" href="#pytest-test-your-code" title="Link to this heading">#</a></h2>
-<p>pytest discovers functions named <code class="docutils literal notranslate"><span class="pre">test_*</span></code> in files such as <code class="docutils literal notranslate"><span class="pre">test_main.py</span></code>. Use ordinary Python <code class="docutils literal notranslate"><span class="pre">assert</span></code> statements to check the expected result. FastAPI’s <code class="docutils literal notranslate"><span class="pre">TestClient</span></code> lets you test the endpoint without starting the development server.</p>
+<section id="discovery-and-common-commands">
+<h3>Discovery and Common Commands<a class="headerlink" href="#discovery-and-common-commands" title="Link to this heading">#</a></h3>
+<p>By default, pytest looks in <code class="docutils literal notranslate"><span class="pre">test_*.py</span></code> and <code class="docutils literal notranslate"><span class="pre">*_test.py</span></code> files for <code class="docutils literal notranslate"><span class="pre">test_*</span></code> functions and for <code class="docutils literal notranslate"><span class="pre">test_*</span></code> methods in <code class="docutils literal notranslate"><span class="pre">Test*</span></code> classes without an <code class="docutils literal notranslate"><span class="pre">__init__</span></code> method. <a class="reference external" href="https://docs.pytest.org/en/stable/explanation/goodpractices.html">pytest discovery rules</a></p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pytest<span class="w"> </span>-q<span class="w">                                    </span><span class="c1"># Less output</span>
+pytest<span class="w"> </span>-v<span class="w">                                    </span><span class="c1"># Show each test name</span>
+pytest<span class="w"> </span>tests/test_api.py::test_create_product<span class="w"> </span><span class="c1"># Run one test</span>
+pytest<span class="w"> </span>-k<span class="w"> </span><span class="s2">"product"</span><span class="w">                          </span><span class="c1"># Select tests by name</span>
+pytest<span class="w"> </span>-x<span class="w">                                    </span><span class="c1"># Stop at the first failure</span>
+pytest<span class="w"> </span>--maxfail<span class="o">=</span><span class="m">3</span><span class="w">                           </span><span class="c1"># Stop after three failures</span>
+</pre></div>
+</div>
+<p>See <a class="reference external" href="https://docs.pytest.org/en/stable/how-to/usage.html">how to invoke pytest</a> for more ways to select tests.</p>
+</section>
+<section id="writing-tests">
+<h3>Writing Tests<a class="headerlink" href="#writing-tests" title="Link to this heading">#</a></h3>
+<p>Arrange the inputs, act by calling the code, then assert the result. Name tests after the behavior, condition, and expected result, for example <code class="docutils literal notranslate"><span class="pre">test_get_product_with_unknown_id_returns_404</span></code>.</p>
+<p>This example assumes your project defines <code class="docutils literal notranslate"><span class="pre">BankAccount</span></code> in <code class="docutils literal notranslate"><span class="pre">bank.py</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pytest</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">bank</span><span class="w"> </span><span class="kn">import</span> <span class="n">BankAccount</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">test_withdraw_reduces_balance</span><span class="p">():</span>
+    <span class="n">account</span> <span class="o">=</span> <span class="n">BankAccount</span><span class="p">(</span><span class="s2">"Ada"</span><span class="p">,</span> <span class="n">opening_balance</span><span class="o">=</span><span class="mi">100</span><span class="p">)</span>  <span class="c1"># Arrange</span>
+    <span class="n">account</span><span class="o">.</span><span class="n">withdraw</span><span class="p">(</span><span class="mi">40</span><span class="p">)</span>                               <span class="c1"># Act</span>
+    <span class="k">assert</span> <span class="n">account</span><span class="o">.</span><span class="n">balance</span> <span class="o">==</span> <span class="mi">60</span>                       <span class="c1"># Assert</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">test_float_sum_is_close_to_expected</span><span class="p">():</span>
+    <span class="k">assert</span> <span class="mf">0.1</span> <span class="o">+</span> <span class="mf">0.2</span> <span class="o">==</span> <span class="n">pytest</span><span class="o">.</span><span class="n">approx</span><span class="p">(</span><span class="mf">0.3</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">test_withdraw_over_balance_raises_and_preserves_balance</span><span class="p">():</span>
+    <span class="n">account</span> <span class="o">=</span> <span class="n">BankAccount</span><span class="p">(</span><span class="s2">"Ada"</span><span class="p">,</span> <span class="n">opening_balance</span><span class="o">=</span><span class="mi">100</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">pytest</span><span class="o">.</span><span class="n">raises</span><span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="n">match</span><span class="o">=</span><span class="s2">"insufficient funds"</span><span class="p">):</span>
+        <span class="n">account</span><span class="o">.</span><span class="n">withdraw</span><span class="p">(</span><span class="mi">101</span><span class="p">)</span>
+    <span class="k">assert</span> <span class="n">account</span><span class="o">.</span><span class="n">balance</span> <span class="o">==</span> <span class="mi">100</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">test_int_with_invalid_text_reports_error</span><span class="p">():</span>
+    <span class="k">with</span> <span class="n">pytest</span><span class="o">.</span><span class="n">raises</span><span class="p">(</span><span class="ne">ValueError</span><span class="p">)</span> <span class="k">as</span> <span class="n">exc_info</span><span class="p">:</span>
+        <span class="nb">int</span><span class="p">(</span><span class="s2">"abc"</span><span class="p">)</span>
+    <span class="k">assert</span> <span class="s2">"invalid literal"</span> <span class="ow">in</span> <span class="nb">str</span><span class="p">(</span><span class="n">exc_info</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">pytest.approx()</span></code> for floating-point comparisons. Put only the call expected to fail inside <code class="docutils literal notranslate"><span class="pre">pytest.raises()</span></code> so an unrelated failure cannot satisfy the check. <code class="docutils literal notranslate"><span class="pre">match=</span></code> searches the message with a regular expression. Use <code class="docutils literal notranslate"><span class="pre">exc_info.value</span></code> to inspect the exception. <a class="reference external" href="https://docs.pytest.org/en/stable/how-to/assert.html">pytest assertions</a></p>
+</section>
+<section id="parametrize">
+<h3>Parametrize<a class="headerlink" href="#parametrize" title="Link to this heading">#</a></h3>
+<p>Run the same test with several inputs using <code class="docutils literal notranslate"><span class="pre">&#64;pytest.mark.parametrize</span></code>. Use <code class="docutils literal notranslate"><span class="pre">pytest.param(...,</span> <span class="pre">id=&quot;...&quot;)</span></code> to give a case a readable name. This example assumes your project defines <code class="docutils literal notranslate"><span class="pre">calculate_total</span></code> in <code class="docutils literal notranslate"><span class="pre">pricing.py</span></code>. <a class="reference external" href="https://docs.pytest.org/en/stable/how-to/parametrize.html">pytest parametrization</a></p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pytest</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">pricing</span><span class="w"> </span><span class="kn">import</span> <span class="n">calculate_total</span>
+
+
+<span class="nd">@pytest</span><span class="o">.</span><span class="n">mark</span><span class="o">.</span><span class="n">parametrize</span><span class="p">((</span><span class="s2">"price"</span><span class="p">,</span> <span class="s2">"qty"</span><span class="p">,</span> <span class="s2">"expected"</span><span class="p">),</span> <span class="p">[</span>
+    <span class="p">(</span><span class="mf">10.00</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mf">20.00</span><span class="p">),</span>
+    <span class="p">(</span><span class="mf">100.00</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">0.00</span><span class="p">),</span>
+<span class="p">])</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">test_total</span><span class="p">(</span><span class="n">price</span><span class="p">,</span> <span class="n">qty</span><span class="p">,</span> <span class="n">expected</span><span class="p">):</span>
+    <span class="k">assert</span> <span class="n">calculate_total</span><span class="p">(</span><span class="n">price</span><span class="p">,</span> <span class="n">qty</span><span class="p">)</span> <span class="o">==</span> <span class="n">pytest</span><span class="o">.</span><span class="n">approx</span><span class="p">(</span><span class="n">expected</span><span class="p">)</span>
+
+
+<span class="nd">@pytest</span><span class="o">.</span><span class="n">mark</span><span class="o">.</span><span class="n">parametrize</span><span class="p">((</span><span class="s2">"price"</span><span class="p">,</span> <span class="s2">"qty"</span><span class="p">),</span> <span class="p">[</span>
+    <span class="n">pytest</span><span class="o">.</span><span class="n">param</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="s2">"negative-price"</span><span class="p">),</span>
+    <span class="n">pytest</span><span class="o">.</span><span class="n">param</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="s2">"negative-quantity"</span><span class="p">),</span>
+<span class="p">])</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">test_total_rejects_negative_inputs</span><span class="p">(</span><span class="n">price</span><span class="p">,</span> <span class="n">qty</span><span class="p">):</span>
+    <span class="k">with</span> <span class="n">pytest</span><span class="o">.</span><span class="n">raises</span><span class="p">(</span><span class="ne">ValueError</span><span class="p">):</span>
+        <span class="n">calculate_total</span><span class="p">(</span><span class="n">price</span><span class="p">,</span> <span class="n">qty</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="fixtures">
+<h3>Fixtures<a class="headerlink" href="#fixtures" title="Link to this heading">#</a></h3>
+<p>A fixture prepares something a test needs. Request it by naming it as a parameter. The default scope is <code class="docutils literal notranslate"><span class="pre">function</span></code>, which gives each test its own fixture. Wider scopes are <code class="docutils literal notranslate"><span class="pre">class</span></code>, <code class="docutils literal notranslate"><span class="pre">module</span></code>, <code class="docutils literal notranslate"><span class="pre">package</span></code>, and <code class="docutils literal notranslate"><span class="pre">session</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">sqlite3</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">pytest</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">bank</span><span class="w"> </span><span class="kn">import</span> <span class="n">BankAccount</span>
+
+
+<span class="nd">@pytest</span><span class="o">.</span><span class="n">fixture</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">funded_account</span><span class="p">():</span>
+    <span class="k">return</span> <span class="n">BankAccount</span><span class="p">(</span><span class="s2">"Ada"</span><span class="p">,</span> <span class="n">opening_balance</span><span class="o">=</span><span class="mi">100</span><span class="p">)</span>
+
+
+<span class="nd">@pytest</span><span class="o">.</span><span class="n">fixture</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">db_connection</span><span class="p">():</span>
+    <span class="n">conn</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s2">":memory:"</span><span class="p">)</span>  <span class="c1"># Setup</span>
+    <span class="k">yield</span> <span class="n">conn</span>                         <span class="c1"># The test runs here.</span>
+    <span class="n">conn</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>                       <span class="c1"># Cleanup, even if the test fails.</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">test_funded_account_starts_with_opening_balance</span><span class="p">(</span><span class="n">funded_account</span><span class="p">):</span>
+    <span class="k">assert</span> <span class="n">funded_account</span><span class="o">.</span><span class="n">balance</span> <span class="o">==</span> <span class="mi">100</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">test_database_accepts_queries</span><span class="p">(</span><span class="n">db_connection</span><span class="p">):</span>
+    <span class="k">assert</span> <span class="n">db_connection</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"SELECT 1"</span><span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()</span> <span class="o">==</span> <span class="p">(</span><span class="mi">1</span><span class="p">,)</span>
+</pre></div>
+</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">autouse=True</span></code> when every test that can see the fixture needs the setup. For example, if your app stores products on <code class="docutils literal notranslate"><span class="pre">app.state</span></code>, give each test an empty store. pytest’s <code class="docutils literal notranslate"><span class="pre">monkeypatch</span></code> fixture restores the previous state afterward.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pytest</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">main</span><span class="w"> </span><span class="kn">import</span> <span class="n">app</span>
+
+
+<span class="nd">@pytest</span><span class="o">.</span><span class="n">fixture</span><span class="p">(</span><span class="n">autouse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">reset_store</span><span class="p">(</span><span class="n">monkeypatch</span><span class="p">):</span>
+    <span class="n">monkeypatch</span><span class="o">.</span><span class="n">setattr</span><span class="p">(</span><span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="p">,</span> <span class="s2">"products"</span><span class="p">,</span> <span class="p">{},</span> <span class="n">raising</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">monkeypatch</span><span class="o">.</span><span class="n">setattr</span><span class="p">(</span><span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="p">,</span> <span class="s2">"next_id"</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">raising</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Put shared fixtures in <code class="docutils literal notranslate"><span class="pre">tests/conftest.py</span></code>. pytest discovers them for tests in that directory and its subdirectories, so you can request them by name without an import. <a class="reference external" href="https://docs.pytest.org/en/stable/how-to/fixtures.html">pytest fixtures guide</a></p>
+</section>
+<section id="testing-the-fastapi-endpoint">
+<h3>Testing the FastAPI Endpoint<a class="headerlink" href="#testing-the-fastapi-endpoint" title="Link to this heading">#</a></h3>
+<p>FastAPI’s <code class="docutils literal notranslate"><span class="pre">TestClient</span></code> lets you call the endpoint from a test without starting the development server.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># test_main.py</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fastapi.testclient</span><span class="w"> </span><span class="kn">import</span> <span class="n">TestClient</span>
 
@@ -509,6 +721,7 @@ document.write(`
 </pre></div>
 </div>
 <p>Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pytest</span></code> from the directory containing both files. <a class="reference external" href="https://docs.pytest.org/en/stable/getting-started.html">pytest getting started</a> · <a class="reference external" href="https://fastapi.tiangolo.com/tutorial/testing/">FastAPI testing guide</a></p>
+</section>
 </section>
 </section>
 
@@ -576,9 +789,24 @@ document.write(`
   </div>
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#setting-up-a-virtual-environment">Setting Up a Virtual Environment</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fastapi-build-a-rest-api">FastAPI — Build a REST API</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#httpx-make-api-requests">HTTPX — Make API Requests</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pytest-test-your-code">pytest — Test Your Code</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#httpx-make-api-requests">HTTPX — Make API Requests</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#synchronous-requests">Synchronous Requests</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#query-parameters-headers-and-request-bodies">Query Parameters, Headers, and Request Bodies</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#error-handling">Error Handling</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#reuse-a-client">Reuse a Client</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#asynchronous-requests">Asynchronous Requests</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pytest-test-your-code">pytest — Test Your Code</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#discovery-and-common-commands">Discovery and Common Commands</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#writing-tests">Writing Tests</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#parametrize">Parametrize</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fixtures">Fixtures</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#testing-the-fastapi-endpoint">Testing the FastAPI Endpoint</a></li>
+</ul>
+</li>
 </ul>
   </nav></div>
 
