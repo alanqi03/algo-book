@@ -551,16 +551,22 @@ python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </
 </section>
 <section id="reuse-a-client">
 <h3>Reuse a Client<a class="headerlink" href="#reuse-a-client" title="Link to this heading">#</a></h3>
-<p>Use one <code class="docutils literal notranslate"><span class="pre">Client</span></code> for multiple requests to share settings and reuse connections. The <code class="docutils literal notranslate"><span class="pre">with</span></code> block closes the client when you leave it. <a class="reference external" href="https://www.python-httpx.org/advanced/clients/">HTTPX clients guide</a></p>
+<p>Create one <code class="docutils literal notranslate"><span class="pre">Client</span></code> outside the loop so each request can reuse its connections and settings. A helper handles the request, status check, and JSON parsing in one call, leaving the order processing visible in the loop. The <code class="docutils literal notranslate"><span class="pre">with</span></code> block closes the client after the batch. <a class="reference external" href="https://www.python-httpx.org/advanced/clients/">HTTPX clients guide</a></p>
+<p>This example assumes your application supplies <code class="docutils literal notranslate"><span class="pre">order_ids</span></code> and <code class="docutils literal notranslate"><span class="pre">fulfill_order</span></code>. Replace the example base URL with your API’s URL.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">httpx</span>
 
-<span class="k">with</span> <span class="n">httpx</span><span class="o">.</span><span class="n">Client</span><span class="p">(</span>
-    <span class="n">base_url</span><span class="o">=</span><span class="s2">"https://api.example.com"</span><span class="p">,</span>
-    <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s2">"Authorization"</span><span class="p">:</span> <span class="s2">"Bearer TOKEN"</span><span class="p">},</span>
-    <span class="n">timeout</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span>
-<span class="p">)</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>
-    <span class="n">users</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/users"</span><span class="p">)</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
-    <span class="n">client</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/users"</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Ben"</span><span class="p">})</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">fetch_order</span><span class="p">(</span><span class="n">client</span><span class="p">:</span> <span class="n">httpx</span><span class="o">.</span><span class="n">Client</span><span class="p">,</span> <span class="n">order_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">"/orders/</span><span class="si">{</span><span class="n">order_id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">response</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+
+
+<span class="k">with</span> <span class="n">httpx</span><span class="o">.</span><span class="n">Client</span><span class="p">(</span><span class="n">base_url</span><span class="o">=</span><span class="s2">"https://api.example.com"</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mf">10.0</span><span class="p">)</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">order_id</span> <span class="ow">in</span> <span class="n">order_ids</span><span class="p">:</span>
+        <span class="n">order</span> <span class="o">=</span> <span class="n">fetch_order</span><span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="n">order_id</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">order</span><span class="p">[</span><span class="s2">"status"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"paid"</span><span class="p">:</span>
+            <span class="n">fulfill_order</span><span class="p">(</span><span class="n">order</span><span class="p">)</span>
 </pre></div>
 </div>
 </section>
