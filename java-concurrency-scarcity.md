@@ -7,6 +7,8 @@ Scarcity means several tasks are competing for a limited resource. Decide what t
 Use a semaphore with one permit per operation. Acquire the permit before work starts and release it in `finally` after the work finishes.
 
 ```java
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.Semaphore;
 
 class RequestLimiter {
@@ -20,8 +22,31 @@ class RequestLimiter {
             permits.release();
         }
     }
+
+    public static void main(String[] args) throws InterruptedException {
+        RequestLimiter limiter = new RequestLimiter();
+        List<Thread> callers = new ArrayList<>();
+
+        for (int id = 1; id <= 6; id++) {
+            Thread caller = new Thread(() -> {
+                try {
+                    limiter.run(() -> System.out.println(
+                        Thread.currentThread().getName() + " holds a permit"));
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }, "request-" + id);
+            callers.add(caller);
+            caller.start();
+        }
+        for (Thread caller : callers) {
+            caller.join();
+        }
+    }
 }
 ```
+
+All six thread bodies call the same limiter. If five callers already hold permits when another reaches `acquire()`, that caller waits. The example's work is short, so some callers may finish before others start.
 
 If a caller needs a deadline, use `tryAcquire(timeout, unit)` and handle `false`. Release only after a successful acquisition. This limits simultaneous requests. A requests-per-second limit also needs to account for time.
 
@@ -51,8 +76,36 @@ class BufferBudget {
             available.release(units);
         }
     }
+
+    private static Thread bufferWorker(BufferBudget budget, int sizeMiB) {
+        return new Thread(() -> {
+            int bytes = sizeMiB * MIB;
+            try {
+                budget.run(bytes, () -> {
+                    byte[] buffer = new byte[bytes];
+                    buffer[0] = 42;
+                    System.out.println("Using " + buffer.length / MIB + " MiB");
+                });
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }, "buffer-" + sizeMiB);
+    }
+
+    public static void main(String[] args) throws InterruptedException {
+        BufferBudget budget = new BufferBudget();
+        Thread worker1 = bufferWorker(budget, 60);
+        Thread worker2 = bufferWorker(budget, 50);
+
+        worker1.start();
+        worker2.start();
+        worker1.join();
+        worker2.join();
+    }
 }
 ```
+
+The threads need 110 MiB combined, so their callbacks cannot overlap under the 100 MiB budget. They reserve before allocating and finish using their buffers before the permits are returned. Actual heap reclamation is up to the garbage collector.
 
 If three operations each need 30 MiB, they can run together under a 100 MiB budget. A 20 MiB operation waits until enough permits return. Round each request up to a whole unit so the limit stays conservative. Requests can acquire a different number of permits, so decide whether queue fairness matters if large requests keep waiting behind smaller work. Fairness can also leave capacity idle while the first request waits for enough units.
 
@@ -88,8 +141,40 @@ class ResourcePool<T> {
             idle.add(resource);
         }
     }
+
+    private static Thread borrower(ResourcePool<StringBuilder> pool, String name) {
+        return new Thread(() -> {
+            try {
+                String text = pool.withResource(builder -> {
+                    try {
+                        return builder.append("Hello, ").append(name).toString();
+                    } finally {
+                        builder.setLength(0); // Reset before returning to the pool.
+                    }
+                });
+                System.out.println(text);
+            } catch (TimeoutException e) {
+                System.out.println(name + " timed out waiting for the resource");
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }, name);
+    }
+
+    public static void main(String[] args) throws InterruptedException {
+        ResourcePool<StringBuilder> pool = new ResourcePool<>(List.of(new StringBuilder()));
+        Thread ada = borrower(pool, "Ada");
+        Thread ben = borrower(pool, "Ben");
+
+        ada.start();
+        ben.start();
+        ada.join();
+        ben.join();
+    }
 }
 ```
+
+The threads share a pool with one mutable builder. One uses it at a time, and each successful borrower gets its own resulting string. The builder stands in for an expensive object such as a database connection.
 
 Supply a nonempty list of distinct, non-null resources. Borrowers should finish using the object before returning from the callback. This example assumes resources can be reused after each call. A database pool also needs to reset session state and close resources at shutdown.
 

@@ -9,3 +9,5 @@ Concurrent programs let multiple tasks make progress during the same period. Tas
 | Scarcity | What do we have a limited amount of, and how do we return it? | Use a semaphore for permits or a pool for reusable objects. |
 
 Start with the Java syntax review, then use the toolbox to match each problem to a primitive. A real system can have all three problems. In a database connection pool, for example, the number of connections is scarce, waiting callers need coordination, and each connection must be lent to only one caller at a time.
+
+The examples in Correctness, Coordination, and Scarcity include a `main()` method that creates threads and calls the helpers. Save a snippet under its class name. For example, save `TicketBooking.java`, run `javac TicketBooking.java`, then run `java TicketBooking`. For the two Coordination examples that use `TaskQueue`, compile `TaskQueue.java` alongside `WelcomeEmails.java` or `TicketRequests.java`.
