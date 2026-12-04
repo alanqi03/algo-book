@@ -47,10 +47,92 @@ The caller starts and owns the workers, for example with `new Thread(queue::runW
 
 For shutdown, stop accepting new tasks first. Interrupt idle workers to wake them from `take()`. To drain the queue before stopping, send one explicit shutdown message per worker after the last task, or use an `ExecutorService` with graceful shutdown. A running task must cooperate with interrupts for interruption to stop it promptly.
 
+## Process Requests in the Background
+
+Do the work needed for the response on the request thread. Submit the rest to a worker. In this example, the caller has already saved the new account and uses the return value to decide what to report about the email.
+
+```java
+import java.util.function.Consumer;
+
+class WelcomeEmails {
+    private final TaskQueue tasks;
+    private final Consumer<String> sendEmail;
+
+    WelcomeEmails(TaskQueue tasks, Consumer<String> sendEmail) {
+        this.tasks = tasks;
+        this.sendEmail = sendEmail;
+    }
+
+    boolean schedule(String recipient) throws InterruptedException {
+        return tasks.submit(() -> sendEmail.accept(recipient));
+    }
+}
+```
+
+The request can return after the queue accepts the job. A worker calls `sendEmail` later. If submission fails, the account already exists and the caller needs a separate policy for the email. If creating the account must also reliably schedule an email, save an outbox entry in the same database transaction and let a background worker deliver it.
+
+## Handle Bursty Traffic
+
+For a purchase API, a timed offer gives a short burst room to pass while bounding the time spent waiting to enqueue. This example returns HTTP status codes for the request handler to send. A `202` means accepted for processing.
+
+```java
+class TicketRequests {
+    private final TaskQueue tasks;
+
+    TicketRequests(TaskQueue tasks) {
+        this.tasks = tasks;
+    }
+
+    int acceptPurchase(Runnable purchase) throws InterruptedException {
+        return tasks.submit(purchase) ? 202 : 503;
+    }
+}
+```
+
+If arrivals stay above worker throughput, any finite queue eventually fills. A larger buffer absorbs a longer burst and raises the maximum waiting time. Size it for the amount of work and delay the application can tolerate. For optional analytics events, immediate `offer()` with a dropped-event counter can be a better fit.
+
 ## Actor Model
 
 An actor owns its state and has a **mailbox**. Other actors send it messages, and it processes them one at a time. For example, a chat room actor can own its member list and process join, leave, and message events in sequence. Different rooms can make progress concurrently.
 
-A bounded queue and a single consumer per mailbox illustrate the idea. Choose a policy for a full mailbox, avoid sharing mutable message contents, and decide what ordering the application needs. Messages sent concurrently by different senders may reach a mailbox in either order. Use a worker queue when tasks can run independently, and consider actors when a series of messages needs to update the same entity's state.
+Start one worker on `run()` per room in this example. The room's member set belongs to that worker, and messages carry immutable values. Return `false` when the bounded mailbox is full so the sender can decide whether to retry or reject the message.
+
+```java
+import java.util.HashSet;
+import java.util.Set;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.BlockingQueue;
+
+class ChatRoom {
+    enum Action { JOIN, LEAVE }
+    record Message(Action action, String member) {}
+
+    private final BlockingQueue<Message> mailbox = new ArrayBlockingQueue<>(64);
+
+    boolean send(Message message) {
+        return mailbox.offer(message);
+    }
+
+    void run() {
+        Set<String> members = new HashSet<>();
+        try {
+            while (!Thread.currentThread().isInterrupted()) {
+                Message message = mailbox.take();
+                switch (message.action()) {
+                    case JOIN -> members.add(message.member());
+                    case LEAVE -> members.remove(message.member());
+                }
+                System.out.println("Room size: " + members.size());
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}
+```
+
+The owner of the worker stops it by interrupting it. Stop accepting messages before shutdown and use a drain policy if queued messages must be processed. A framework can schedule many actors across a smaller worker pool and can support remote actors, which introduces delivery and failure questions. For debugging, record message IDs and the handling order. Messages sent concurrently by different senders may arrive in either order.
+
+Use a worker queue when tasks can run independently, and consider actors when messages should update the same entity's state one at a time.
 
 [BlockingQueue API](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/BlockingQueue.html) · [ExecutorService API](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ExecutorService.html)
