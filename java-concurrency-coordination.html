@@ -437,6 +437,8 @@ document.write(`
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bounded-blocking-queues">Bounded Blocking Queues</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#process-requests-in-the-background">Process Requests in the Background</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#handle-bursty-traffic">Handle Bursty Traffic</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#actor-model">Actor Model</a></li>
 </ul>
             </nav>
@@ -506,10 +508,85 @@ document.write(`
 <p>The caller starts and owns the workers, for example with <code class="docutils literal notranslate"><span class="pre">new</span> <span class="pre">Thread(queue::runWorker)</span></code>. If <code class="docutils literal notranslate"><span class="pre">submit()</span></code> returns <code class="docutils literal notranslate"><span class="pre">false</span></code>, the caller can reject the request, or drop and record the event for a workload where some loss is acceptable. To estimate a burst buffer, multiply the excess arrival rate by the burst duration. If 150 tasks arrive per second and workers finish 100 per second, a two-second burst adds about 100 tasks to the backlog.</p>
 <p>For shutdown, stop accepting new tasks first. Interrupt idle workers to wake them from <code class="docutils literal notranslate"><span class="pre">take()</span></code>. To drain the queue before stopping, send one explicit shutdown message per worker after the last task, or use an <code class="docutils literal notranslate"><span class="pre">ExecutorService</span></code> with graceful shutdown. A running task must cooperate with interrupts for interruption to stop it promptly.</p>
 </section>
+<section id="process-requests-in-the-background">
+<h2>Process Requests in the Background<a class="headerlink" href="#process-requests-in-the-background" title="Link to this heading">#</a></h2>
+<p>Do the work needed for the response on the request thread. Submit the rest to a worker. In this example, the caller has already saved the new account and uses the return value to decide what to report about the email.</p>
+<div class="highlight-java notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.function.Consumer</span><span class="p">;</span>
+
+<span class="kd">class</span> <span class="nc">WelcomeEmails</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">TaskQueue</span><span class="w"> </span><span class="n">tasks</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">Consumer</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">sendEmail</span><span class="p">;</span>
+
+<span class="w">    </span><span class="n">WelcomeEmails</span><span class="p">(</span><span class="n">TaskQueue</span><span class="w"> </span><span class="n">tasks</span><span class="p">,</span><span class="w"> </span><span class="n">Consumer</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">sendEmail</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">tasks</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tasks</span><span class="p">;</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">sendEmail</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sendEmail</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kt">boolean</span><span class="w"> </span><span class="nf">schedule</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">recipient</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">InterruptedException</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">tasks</span><span class="p">.</span><span class="na">submit</span><span class="p">(()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">sendEmail</span><span class="p">.</span><span class="na">accept</span><span class="p">(</span><span class="n">recipient</span><span class="p">));</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>The request can return after the queue accepts the job. A worker calls <code class="docutils literal notranslate"><span class="pre">sendEmail</span></code> later. If submission fails, the account already exists and the caller needs a separate policy for the email. If creating the account must also reliably schedule an email, save an outbox entry in the same database transaction and let a background worker deliver it.</p>
+</section>
+<section id="handle-bursty-traffic">
+<h2>Handle Bursty Traffic<a class="headerlink" href="#handle-bursty-traffic" title="Link to this heading">#</a></h2>
+<p>For a purchase API, a timed offer gives a short burst room to pass while bounding the time spent waiting to enqueue. This example returns HTTP status codes for the request handler to send. A <code class="docutils literal notranslate"><span class="pre">202</span></code> means accepted for processing.</p>
+<div class="highlight-java notranslate"><div class="highlight"><pre><span></span><span class="kd">class</span> <span class="nc">TicketRequests</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">TaskQueue</span><span class="w"> </span><span class="n">tasks</span><span class="p">;</span>
+
+<span class="w">    </span><span class="n">TicketRequests</span><span class="p">(</span><span class="n">TaskQueue</span><span class="w"> </span><span class="n">tasks</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">tasks</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tasks</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="nf">acceptPurchase</span><span class="p">(</span><span class="n">Runnable</span><span class="w"> </span><span class="n">purchase</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">InterruptedException</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">tasks</span><span class="p">.</span><span class="na">submit</span><span class="p">(</span><span class="n">purchase</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mi">202</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="mi">503</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>If arrivals stay above worker throughput, any finite queue eventually fills. A larger buffer absorbs a longer burst and raises the maximum waiting time. Size it for the amount of work and delay the application can tolerate. For optional analytics events, immediate <code class="docutils literal notranslate"><span class="pre">offer()</span></code> with a dropped-event counter can be a better fit.</p>
+</section>
 <section id="actor-model">
 <h2>Actor Model<a class="headerlink" href="#actor-model" title="Link to this heading">#</a></h2>
 <p>An actor owns its state and has a <strong>mailbox</strong>. Other actors send it messages, and it processes them one at a time. For example, a chat room actor can own its member list and process join, leave, and message events in sequence. Different rooms can make progress concurrently.</p>
-<p>A bounded queue and a single consumer per mailbox illustrate the idea. Choose a policy for a full mailbox, avoid sharing mutable message contents, and decide what ordering the application needs. Messages sent concurrently by different senders may reach a mailbox in either order. Use a worker queue when tasks can run independently, and consider actors when a series of messages needs to update the same entity’s state.</p>
+<p>Start one worker on <code class="docutils literal notranslate"><span class="pre">run()</span></code> per room in this example. The room’s member set belongs to that worker, and messages carry immutable values. Return <code class="docutils literal notranslate"><span class="pre">false</span></code> when the bounded mailbox is full so the sender can decide whether to retry or reject the message.</p>
+<div class="highlight-java notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.HashSet</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.Set</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.concurrent.ArrayBlockingQueue</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.concurrent.BlockingQueue</span><span class="p">;</span>
+
+<span class="kd">class</span> <span class="nc">ChatRoom</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">enum</span><span class="w"> </span><span class="n">Action</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">JOIN</span><span class="p">,</span><span class="w"> </span><span class="n">LEAVE</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">record</span> <span class="nc">Message</span><span class="p">(</span><span class="n">Action</span><span class="w"> </span><span class="n">action</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">member</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">BlockingQueue</span><span class="o">&lt;</span><span class="n">Message</span><span class="o">&gt;</span><span class="w"> </span><span class="n">mailbox</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ArrayBlockingQueue</span><span class="o">&lt;&gt;</span><span class="p">(</span><span class="mi">64</span><span class="p">);</span>
+
+<span class="w">    </span><span class="kt">boolean</span><span class="w"> </span><span class="nf">send</span><span class="p">(</span><span class="n">Message</span><span class="w"> </span><span class="n">message</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">mailbox</span><span class="p">.</span><span class="na">offer</span><span class="p">(</span><span class="n">message</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">run</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Set</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">members</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">HashSet</span><span class="o">&lt;&gt;</span><span class="p">();</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">Thread</span><span class="p">.</span><span class="na">currentThread</span><span class="p">().</span><span class="na">isInterrupted</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">Message</span><span class="w"> </span><span class="n">message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mailbox</span><span class="p">.</span><span class="na">take</span><span class="p">();</span>
+<span class="w">                </span><span class="k">switch</span><span class="w"> </span><span class="p">(</span><span class="n">message</span><span class="p">.</span><span class="na">action</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="k">case</span><span class="w"> </span><span class="n">JOIN</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">members</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="n">message</span><span class="p">.</span><span class="na">member</span><span class="p">());</span>
+<span class="w">                    </span><span class="k">case</span><span class="w"> </span><span class="n">LEAVE</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">members</span><span class="p">.</span><span class="na">remove</span><span class="p">(</span><span class="n">message</span><span class="p">.</span><span class="na">member</span><span class="p">());</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"Room size: "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">members</span><span class="p">.</span><span class="na">size</span><span class="p">());</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">InterruptedException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">Thread</span><span class="p">.</span><span class="na">currentThread</span><span class="p">().</span><span class="na">interrupt</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>The owner of the worker stops it by interrupting it. Stop accepting messages before shutdown and use a drain policy if queued messages must be processed. A framework can schedule many actors across a smaller worker pool and can support remote actors, which introduces delivery and failure questions. For debugging, record message IDs and the handling order. Messages sent concurrently by different senders may arrive in either order.</p>
+<p>Use a worker queue when tasks can run independently, and consider actors when messages should update the same entity’s state one at a time.</p>
 <p><a class="reference external" href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/BlockingQueue.html">BlockingQueue API</a> · <a class="reference external" href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ExecutorService.html">ExecutorService API</a></p>
 </section>
 </section>
@@ -579,6 +656,8 @@ document.write(`
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bounded-blocking-queues">Bounded Blocking Queues</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#process-requests-in-the-background">Process Requests in the Background</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#handle-bursty-traffic">Handle Bursty Traffic</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#actor-model">Actor Model</a></li>
 </ul>
   </nav></div>

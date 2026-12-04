@@ -439,6 +439,7 @@ document.write(`
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#coarse-grained-locking">Coarse-Grained Locking</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#read-write-and-fine-grained-locks">Read-Write and Fine-Grained Locks</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#atomics-and-thread-confinement">Atomics and Thread Confinement</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#choose-a-strategy">Choose a Strategy</a></li>
 </ul>
             </nav>
         </div>
@@ -457,6 +458,34 @@ document.write(`
 <li><p><strong>Check-then-act.</strong> Two threads both see a free seat before either books it. They can both report success unless the check and update happen together.</p></li>
 <li><p><strong>Read-modify-write.</strong> Two threads both read a counter at <code class="docutils literal notranslate"><span class="pre">5</span></code>, then each writes <code class="docutils literal notranslate"><span class="pre">6</span></code>. One increment is lost.</p></li>
 </ul>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Step</p></th>
+<th class="head"><p>Thread A</p></th>
+<th class="head"><p>Thread B</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>1</p></td>
+<td><p>Checks seat 12A and sees it is free</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p>2</p></td>
+<td><p></p></td>
+<td><p>Checks seat 12A and sees it is free</p></td>
+</tr>
+<tr class="row-even"><td><p>3</p></td>
+<td><p>Assigns the seat to Ada</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p>4</p></td>
+<td><p></p></td>
+<td><p>Assigns the same seat to Ben</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Both callers can report success even if the map ends up with only Ben. To check a solution in an interview, walk through that interleaving again and identify the first point where the second thread must wait or where its update must fail.</p>
 <section id="coarse-grained-locking">
 <h2>Coarse-Grained Locking<a class="headerlink" href="#coarse-grained-locking" title="Link to this heading">#</a></h2>
 <p>Start with one lock around the entire operation when the critical section is short. Every method that accesses the protected map uses the same lock.</p>
@@ -519,6 +548,26 @@ document.write(`
 </pre></div>
 </div>
 <p>Fine-grained locking protects independent parts of state with separate locks, such as one lock per seat. The lookup for a seat’s lock must be thread-safe, and the backing store must support concurrent access to different seats. If a swap needs two seat locks, every thread should acquire them in the same order to avoid deadlock. If there can be arbitrarily many seats, fixed lock stripes bound the number of locks at the cost of some unrelated seats sharing one.</p>
+<div class="highlight-java notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.concurrent.ConcurrentHashMap</span><span class="p">;</span>
+
+<span class="kd">class</span> <span class="nc">BookingBySeat</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">ConcurrentHashMap</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">Object</span><span class="o">&gt;</span><span class="w"> </span><span class="n">seatLocks</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ConcurrentHashMap</span><span class="o">&lt;&gt;</span><span class="p">();</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">ConcurrentHashMap</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">owners</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ConcurrentHashMap</span><span class="o">&lt;&gt;</span><span class="p">();</span>
+
+<span class="w">    </span><span class="kt">boolean</span><span class="w"> </span><span class="nf">book</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">seat</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">visitor</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Object</span><span class="w"> </span><span class="n">lock</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">seatLocks</span><span class="p">.</span><span class="na">computeIfAbsent</span><span class="p">(</span><span class="n">seat</span><span class="p">,</span><span class="w"> </span><span class="n">key</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Object</span><span class="p">());</span>
+<span class="w">        </span><span class="kd">synchronized</span><span class="w"> </span><span class="p">(</span><span class="n">lock</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">owners</span><span class="p">.</span><span class="na">containsKey</span><span class="p">(</span><span class="n">seat</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">return</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="n">owners</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="n">seat</span><span class="p">,</span><span class="w"> </span><span class="n">visitor</span><span class="p">);</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>Ada booking 12A and Ben booking 12B can proceed together. Two callers booking 12A synchronize on the same object. This example assumes a fixed set of seats. Deleting a lock while a thread still holds or waits on it could let the next caller obtain a different lock for the same seat.</p>
 </section>
 <section id="atomics-and-thread-confinement">
 <h2>Atomics and Thread Confinement<a class="headerlink" href="#atomics-and-thread-confinement" title="Link to this heading">#</a></h2>
@@ -541,6 +590,15 @@ document.write(`
 </pre></div>
 </div>
 <p><strong>Thread confinement</strong> gives each piece of mutable state one owner. For example, route all requests for a given seat to the same worker and let that worker update its own map. Partitioning works well when most operations touch one partition. A transfer across partitions still needs coordination.</p>
+</section>
+<section id="choose-a-strategy">
+<h2>Choose a Strategy<a class="headerlink" href="#choose-a-strategy" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>Start with a single lock</strong> when a check and update share an invariant. Keep unrelated I/O outside the critical section whenever the invariant allows it.</p></li>
+<li><p><strong>Try a read-write lock or narrower locks</strong> when profiling shows lock contention and the workload has independent reads or updates.</p></li>
+<li><p><strong>Use an atomic operation</strong> for a single shared value. A CAS loop can retry under contention, so keep its calculation short and free of side effects.</p></li>
+<li><p><strong>Use confinement</strong> when the problem naturally splits by user, seat, order book, or another stable key. The actor example in <a class="reference internal" href="java-concurrency-coordination.html"><span class="std std-doc">Coordination</span></a> shows how to give state one owner.</p></li>
+</ul>
 <p><a class="reference external" href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html">ConcurrentHashMap API</a> · <a class="reference external" href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/package-summary.html">Java concurrency package</a></p>
 </section>
 </section>
@@ -612,6 +670,7 @@ document.write(`
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#coarse-grained-locking">Coarse-Grained Locking</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#read-write-and-fine-grained-locks">Read-Write and Fine-Grained Locks</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#atomics-and-thread-confinement">Atomics and Thread Confinement</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#choose-a-strategy">Choose a Strategy</a></li>
 </ul>
   </nav></div>
 

@@ -474,6 +474,7 @@ document.write(`
 </pre></div>
 </div>
 <p>If a caller needs a deadline, use <code class="docutils literal notranslate"><span class="pre">tryAcquire(timeout,</span> <span class="pre">unit)</span></code> and handle <code class="docutils literal notranslate"><span class="pre">false</span></code>. Release only after a successful acquisition. This limits simultaneous requests. A requests-per-second limit also needs to account for time.</p>
+<p>The permit should cover the complete use of the resource. For a download, hold the permit until the download finishes. With an asynchronous HTTP call, releasing the permit immediately after submitting the request would limit submissions instead of in-flight requests. This pattern also applies to concurrent image resizes, transcodes, or calls to a downstream service.</p>
 </section>
 <section id="limit-total-consumption">
 <h2>Limit Total Consumption<a class="headerlink" href="#limit-total-consumption" title="Link to this heading">#</a></h2>
@@ -500,6 +501,7 @@ document.write(`
 <span class="p">}</span>
 </pre></div>
 </div>
+<p>If three operations each need 30 MiB, they can run together under a 100 MiB budget. A 20 MiB operation waits until enough permits return. Round each request up to a whole unit so the limit stays conservative. Requests can acquire a different number of permits, so decide whether queue fairness matters if large requests keep waiting behind smaller work. Fairness can also leave capacity idle while the first request waits for enough units.</p>
 </section>
 <section id="pool-reusable-objects">
 <h2>Pool Reusable Objects<a class="headerlink" href="#pool-reusable-objects" title="Link to this heading">#</a></h2>
@@ -534,7 +536,14 @@ document.write(`
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>Supply a nonempty list of distinct, non-null resources. Borrowers should finish using the object before returning from the callback. The example assumes resources can be reused after each call. A database pool also needs to reset session state, validate or replace stale connections, and close resources at shutdown. Eager creation shifts setup work to startup. Lazy creation keeps startup lighter and requires careful coordination to enforce the capacity. A fair queue can serve waiting threads in order, with a possible throughput cost.</p>
+<p>Supply a nonempty list of distinct, non-null resources. Borrowers should finish using the object before returning from the callback. This example assumes resources can be reused after each call. A database pool also needs to reset session state and close resources at shutdown.</p>
+<ul class="simple">
+<li><p><strong>At startup</strong>, eager creation makes the pool immediately ready after initialization. Lazy creation keeps startup lighter, adds work on early requests, and needs coordination so concurrent borrowers cannot create too many objects.</p></li>
+<li><p><strong>When all resources are busy</strong>, use a timeout on paths that have a response deadline. Choose how to report exhaustion.</p></li>
+<li><p><strong>When a resource is invalid</strong>, discard it and replace it without exceeding pool capacity. For example, a database connection can go stale while idle.</p></li>
+<li><p><strong>When specific objects matter</strong>, pool the actual objects. Four GPU contexts or ten database connections are resources to lend out. A semaphore on its own only tracks how many are available.</p></li>
+<li><p><strong>When fairness matters</strong>, construct an <code class="docutils literal notranslate"><span class="pre">ArrayBlockingQueue</span></code> with its fairness flag set to <code class="docutils literal notranslate"><span class="pre">true</span></code>. This orders access for waiting threads and can reduce throughput.</p></li>
+</ul>
 </section>
 <section id="keep-resources-busy">
 <h2>Keep Resources Busy<a class="headerlink" href="#keep-resources-busy" title="Link to this heading">#</a></h2>

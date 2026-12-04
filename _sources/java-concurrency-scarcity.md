@@ -25,6 +25,8 @@ class RequestLimiter {
 
 If a caller needs a deadline, use `tryAcquire(timeout, unit)` and handle `false`. Release only after a successful acquisition. This limits simultaneous requests. A requests-per-second limit also needs to account for time.
 
+The permit should cover the complete use of the resource. For a download, hold the permit until the download finishes. With an asynchronous HTTP call, releasing the permit immediately after submitting the request would limit submissions instead of in-flight requests. This pattern also applies to concurrent image resizes, transcodes, or calls to a downstream service.
+
 ## Limit Total Consumption
 
 Give each permit a unit, such as one MiB of memory. An operation that needs more memory acquires more permits in one call. Reject requests bigger than the entire capacity so they cannot wait indefinitely. For a memory limit, reserve capacity before allocating the buffer.
@@ -51,6 +53,8 @@ class BufferBudget {
     }
 }
 ```
+
+If three operations each need 30 MiB, they can run together under a 100 MiB budget. A 20 MiB operation waits until enough permits return. Round each request up to a whole unit so the limit stays conservative. Requests can acquire a different number of permits, so decide whether queue fairness matters if large requests keep waiting behind smaller work. Fairness can also leave capacity idle while the first request waits for enough units.
 
 ## Pool Reusable Objects
 
@@ -87,7 +91,13 @@ class ResourcePool<T> {
 }
 ```
 
-Supply a nonempty list of distinct, non-null resources. Borrowers should finish using the object before returning from the callback. The example assumes resources can be reused after each call. A database pool also needs to reset session state, validate or replace stale connections, and close resources at shutdown. Eager creation shifts setup work to startup. Lazy creation keeps startup lighter and requires careful coordination to enforce the capacity. A fair queue can serve waiting threads in order, with a possible throughput cost.
+Supply a nonempty list of distinct, non-null resources. Borrowers should finish using the object before returning from the callback. This example assumes resources can be reused after each call. A database pool also needs to reset session state and close resources at shutdown.
+
+- **At startup**, eager creation makes the pool immediately ready after initialization. Lazy creation keeps startup lighter, adds work on early requests, and needs coordination so concurrent borrowers cannot create too many objects.
+- **When all resources are busy**, use a timeout on paths that have a response deadline. Choose how to report exhaustion.
+- **When a resource is invalid**, discard it and replace it without exceeding pool capacity. For example, a database connection can go stale while idle.
+- **When specific objects matter**, pool the actual objects. Four GPU contexts or ten database connections are resources to lend out. A semaphore on its own only tracks how many are available.
+- **When fairness matters**, construct an `ArrayBlockingQueue` with its fairness flag set to `true`. This orders access for waiting threads and can reduce throughput.
 
 ## Keep Resources Busy
 
