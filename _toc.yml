@@ -14,6 +14,13 @@ chapters:
   - file: 1d # classes
   - file: 1f # Standard Libraries
   - file: 1e # 3P Libraries
+- file: concurrency-java
+  sections:
+  - file: java-basics
+  - file: java-concurrency-toolbox
+  - file: java-concurrency-correctness
+  - file: java-concurrency-coordination
+  - file: java-concurrency-scarcity
 - file: "3" # intro to strings, arrays, and hashing problems
   sections:
   - file: 3a # Two Pointers
