@@ -41,8 +41,22 @@ class TicketBooking {
             return owners.get(seat);
         }
     }
+
+    public static void main(String[] args) throws InterruptedException {
+        TicketBooking booking = new TicketBooking();
+        Thread ada = new Thread(() -> System.out.println("Ada: " + booking.book("12A", "Ada")));
+        Thread ben = new Thread(() -> System.out.println("Ben: " + booking.book("12A", "Ben")));
+
+        ada.start();
+        ben.start();
+        ada.join();
+        ben.join();
+        System.out.println("Owner: " + booking.ownerOf("12A"));
+    }
 }
 ```
+
+Both threads share the same booking object and compete for 12A. Exactly one booking succeeds. The two `join()` calls let the main thread print the final owner after both attempts finish.
 
 One lock also serializes bookings for different seats. If the invariant is only about a single key, `ConcurrentHashMap.putIfAbsent(seat, visitor)` can combine the check and insert atomically. A sequence of separate operations on a concurrent map still needs coordination if it must act as one operation.
 
@@ -76,8 +90,27 @@ class Cache {
             lock.writeLock().unlock();
         }
     }
+
+    public static void main(String[] args) throws InterruptedException {
+        Cache cache = new Cache();
+        cache.put("status", "draft");
+
+        Thread reader1 = new Thread(() -> System.out.println("Reader 1: " + cache.get("status")));
+        Thread reader2 = new Thread(() -> System.out.println("Reader 2: " + cache.get("status")));
+        Thread writer = new Thread(() -> cache.put("status", "ready"));
+
+        reader1.start();
+        reader2.start();
+        writer.start();
+        reader1.join();
+        reader2.join();
+        writer.join();
+        System.out.println("Final status: " + cache.get("status")); // ready
+    }
 }
 ```
+
+The readers may see either value depending on when the writer gets the lock. After the writer finishes, the final read sees `ready`.
 
 Fine-grained locking protects independent parts of state with separate locks, such as one lock per seat. The lookup for a seat's lock must be thread-safe, and the backing store must support concurrent access to different seats. If a swap needs two seat locks, every thread should acquire them in the same order to avoid deadlock. If there can be arbitrarily many seats, fixed lock stripes bound the number of locks at the cost of some unrelated seats sharing one.
 
@@ -97,6 +130,20 @@ class BookingBySeat {
             owners.put(seat, visitor);
             return true;
         }
+    }
+
+    public static void main(String[] args) throws InterruptedException {
+        BookingBySeat booking = new BookingBySeat();
+        Thread ada = new Thread(() -> System.out.println("Ada: " + booking.book("12A", "Ada")));
+        Thread ben = new Thread(() -> System.out.println("Ben: " + booking.book("12B", "Ben")));
+        Thread chi = new Thread(() -> System.out.println("Chi: " + booking.book("12A", "Chi")));
+
+        ada.start();
+        ben.start();
+        chi.start();
+        ada.join();
+        ben.join();
+        chi.join();
     }
 }
 ```
@@ -121,6 +168,18 @@ class PeakTracker {
             }
             observed = peak.get();
         }
+    }
+
+    public static void main(String[] args) throws InterruptedException {
+        PeakTracker tracker = new PeakTracker();
+        Thread worker1 = new Thread(() -> tracker.record(6));
+        Thread worker2 = new Thread(() -> tracker.record(9));
+
+        worker1.start();
+        worker2.start();
+        worker1.join();
+        worker2.join();
+        System.out.println(tracker.peak.get()); // 9
     }
 }
 ```
