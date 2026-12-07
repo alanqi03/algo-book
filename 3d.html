@@ -439,11 +439,7 @@ document.write(`
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#when-to-use">When to use</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#algorithm">Algorithm</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#finding-an-exact-target">Finding an Exact Target</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#finding-a-boundary">Finding a Boundary</a><ul class="nav section-nav flex-column">
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#find-the-first-true">Find the First True</a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#find-the-last-true">Find the Last True</a></li>
-</ul>
-</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#finding-a-boundary">Finding a Boundary</a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bisect-library">Bisect Library</a></li>
@@ -500,38 +496,51 @@ document.write(`
 </section>
 <section id="finding-a-boundary">
 <h3>Finding a Boundary<a class="headerlink" href="#finding-a-boundary" title="Link to this heading">#</a></h3>
-<p>Use <code class="docutils literal notranslate"><span class="pre">while</span> <span class="pre">left</span> <span class="pre">&lt;</span> <span class="pre">right</span></code> to find where a monotonic condition switches. For an array with <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">=</span> <span class="pre">len(arr)</span></code>, these boundary templates start with <code class="docutils literal notranslate"><span class="pre">left</span> <span class="pre">=</span> <span class="pre">0</span></code> and <code class="docutils literal notranslate"><span class="pre">right</span> <span class="pre">=</span> <span class="pre">n</span></code>. The initial range of indices to check is <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">n)</span></code>, so the last index is <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">-</span> <span class="pre">1</span></code>. The loop always computes <code class="docutils literal notranslate"><span class="pre">mid</span> <span class="pre">&lt;</span> <span class="pre">right</span></code>, so it never reads <code class="docutils literal notranslate"><span class="pre">arr[n]</span></code>. The boundary itself may be <code class="docutils literal notranslate"><span class="pre">n</span></code>, which means the search ran past the end.</p>
-<p>For a search over candidate values instead of array indices, set the exclusive upper bound to one more than the largest candidate. For example, search integer candidates <code class="docutils literal notranslate"><span class="pre">1</span></code> through <code class="docutils literal notranslate"><span class="pre">100</span></code> with <code class="docutils literal notranslate"><span class="pre">left</span> <span class="pre">=</span> <span class="pre">1</span></code> and <code class="docutils literal notranslate"><span class="pre">right</span> <span class="pre">=</span> <span class="pre">101</span></code>. The exact-target search above uses a different convention. Its <code class="docutils literal notranslate"><span class="pre">right</span></code> is inclusive and starts at <code class="docutils literal notranslate"><span class="pre">len(arr)</span> <span class="pre">-</span> <span class="pre">1</span></code>.</p>
-<section id="find-the-first-true">
-<h4>Find the First True<a class="headerlink" href="#find-the-first-true" title="Link to this heading">#</a></h4>
-<p>Use this when the condition is false for a prefix of the range and true for the rest. Return the first true index, or the original exclusive upper bound if none satisfy it.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="linenos">1</span><span class="k">def</span><span class="w"> </span><span class="nf">first_true</span><span class="p">(</span><span class="n">left</span><span class="p">,</span> <span class="n">right</span><span class="p">,</span> <span class="n">condition</span><span class="p">):</span>
-<span class="linenos">2</span>    <span class="k">while</span> <span class="n">left</span> <span class="o">&lt;</span> <span class="n">right</span><span class="p">:</span>
-<span class="linenos">3</span>        <span class="n">mid</span> <span class="o">=</span> <span class="n">left</span> <span class="o">+</span> <span class="p">(</span><span class="n">right</span> <span class="o">-</span> <span class="n">left</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span>
-<span class="linenos">4</span>        <span class="k">if</span> <span class="n">condition</span><span class="p">(</span><span class="n">mid</span><span class="p">):</span>
-<span class="linenos">5</span>            <span class="n">right</span> <span class="o">=</span> <span class="n">mid</span>
-<span class="linenos">6</span>        <span class="k">else</span><span class="p">:</span>
-<span class="linenos">7</span>            <span class="n">left</span> <span class="o">=</span> <span class="n">mid</span> <span class="o">+</span> <span class="mi">1</span>
-<span class="linenos">8</span>    <span class="k">return</span> <span class="n">left</span>
+<p>Use <code class="docutils literal notranslate"><span class="pre">while</span> <span class="pre">left</span> <span class="pre">&lt;</span> <span class="pre">right</span></code> when looking for a boundary, such as the first value greater than or equal to a target. This version narrows the search space to one candidate:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="linenos">1</span><span class="k">while</span> <span class="n">left</span> <span class="o">&lt;</span> <span class="n">right</span><span class="p">:</span>
+<span class="linenos">2</span>    <span class="n">mid</span> <span class="o">=</span> <span class="n">left</span> <span class="o">+</span> <span class="p">(</span><span class="n">right</span> <span class="o">-</span> <span class="n">left</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span>
+<span class="linenos">3</span>    <span class="k">if</span> <span class="n">arr</span><span class="p">[</span><span class="n">mid</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">target</span><span class="p">:</span>
+<span class="linenos">4</span>        <span class="n">left</span> <span class="o">=</span> <span class="n">mid</span> <span class="o">+</span> <span class="mi">1</span>
+<span class="linenos">5</span>    <span class="k">else</span><span class="p">:</span>
+<span class="linenos">6</span>        <span class="n">right</span> <span class="o">=</span> <span class="n">mid</span>
 </pre></div>
 </div>
-</section>
-<section id="find-the-last-true">
-<h4>Find the Last True<a class="headerlink" href="#find-the-last-true" title="Link to this heading">#</a></h4>
-<p>Use this when the condition is true for a prefix and false for the rest. The first false index is one past the last true index. If all array elements satisfy the condition, this returns <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">-</span> <span class="pre">1</span></code>. If none do, including for an empty array, it returns <code class="docutils literal notranslate"><span class="pre">-1</span></code>.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="linenos"> 1</span><span class="k">def</span><span class="w"> </span><span class="nf">last_true</span><span class="p">(</span><span class="n">left</span><span class="p">,</span> <span class="n">right</span><span class="p">,</span> <span class="n">condition</span><span class="p">):</span>
-<span class="linenos"> 2</span>    <span class="k">return</span> <span class="n">first_true</span><span class="p">(</span><span class="n">left</span><span class="p">,</span> <span class="n">right</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">k</span><span class="p">:</span> <span class="ow">not</span> <span class="n">condition</span><span class="p">(</span><span class="n">k</span><span class="p">))</span> <span class="o">-</span> <span class="mi">1</span>
-<span class="linenos"> 3</span>
+<p>When the loop ends, <code class="docutils literal notranslate"><span class="pre">left</span> <span class="pre">==</span> <span class="pre">right</span></code>. That index is the first element greater than or equal to <code class="docutils literal notranslate"><span class="pre">target</span></code>, assuming the search space contains such an element.</p>
+<p><strong>Array bounds.</strong> For both templates below, when <code class="docutils literal notranslate"><span class="pre">condition(mid)</span></code> checks <code class="docutils literal notranslate"><span class="pre">array[mid]</span></code>, use <code class="docutils literal notranslate"><span class="pre">left,</span> <span class="pre">right</span> <span class="pre">=</span> <span class="pre">0,</span> <span class="pre">len(array)</span></code>. The upper bound is exclusive, so the loop can check the last index (<code class="docutils literal notranslate"><span class="pre">len(array)</span> <span class="pre">-</span> <span class="pre">1</span></code>) without ever indexing <code class="docutils literal notranslate"><span class="pre">array[len(array)]</span></code>. If <code class="docutils literal notranslate"><span class="pre">search_space</span></code> lists only valid indices, <code class="docutils literal notranslate"><span class="pre">max(search_space)</span></code> is the last index, so replace it with <code class="docutils literal notranslate"><span class="pre">len(array)</span></code>.</p>
+<p>Here is a binary search implementation for the minimal k satisfying some <code class="docutils literal notranslate"><span class="pre">condition</span></code> function:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">left</span></code> is the MINIMAL k satisfying the <code class="docutils literal notranslate"><span class="pre">condition</span></code> function</p></li>
+<li><p>You can also find the MAXIMAL k satisfying some function by INVERTING the <code class="docutils literal notranslate"><span class="pre">condition</span></code> function. For example, finding the maximal value that is &lt;= some value is the same as finding the minimal value that is &gt; some value. Typically, you SHOULD return <code class="docutils literal notranslate"><span class="pre">left</span> <span class="pre">-</span> <span class="pre">1</span></code>.</p></li>
+</ul>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="linenos"> 1</span><span class="k">def</span><span class="w"> </span><span class="nf">binary_search</span><span class="p">(</span><span class="n">array</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="linenos"> 2</span>    <span class="k">def</span><span class="w"> </span><span class="nf">condition</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="linenos"> 3</span>        <span class="k">pass</span>
 <span class="linenos"> 4</span>
-<span class="linenos"> 5</span><span class="n">arr</span> <span class="o">=</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">9</span><span class="p">]</span>
-<span class="linenos"> 6</span><span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">arr</span><span class="p">)</span>
-<span class="linenos"> 7</span><span class="n">first_true</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">i</span><span class="p">:</span> <span class="n">arr</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="mi">4</span><span class="p">)</span>  <span class="c1"># 1</span>
-<span class="linenos"> 8</span><span class="n">last_true</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">i</span><span class="p">:</span> <span class="n">arr</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="mi">4</span><span class="p">)</span>   <span class="c1"># 2</span>
-<span class="linenos"> 9</span><span class="n">first_true</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">i</span><span class="p">:</span> <span class="n">arr</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="mi">10</span><span class="p">)</span> <span class="c1"># 4, past the end</span>
-<span class="linenos">10</span><span class="n">last_true</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">i</span><span class="p">:</span> <span class="n">arr</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="mi">10</span><span class="p">)</span>  <span class="c1"># 3, the last index</span>
+<span class="linenos"> 5</span>    <span class="n">left</span><span class="p">,</span> <span class="n">right</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">search_space</span><span class="p">),</span> <span class="nb">max</span><span class="p">(</span><span class="n">search_space</span><span class="p">)</span> <span class="c1"># could be [0, n], [1, n] etc. Depends on problem</span>
+<span class="linenos"> 6</span>    <span class="k">while</span> <span class="n">left</span> <span class="o">&lt;</span> <span class="n">right</span><span class="p">:</span>
+<span class="linenos"> 7</span>        <span class="n">mid</span> <span class="o">=</span> <span class="n">left</span> <span class="o">+</span> <span class="p">(</span><span class="n">right</span> <span class="o">-</span> <span class="n">left</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span>
+<span class="linenos"> 8</span>        <span class="k">if</span> <span class="n">condition</span><span class="p">(</span><span class="n">mid</span><span class="p">):</span>
+<span class="linenos"> 9</span>            <span class="n">right</span> <span class="o">=</span> <span class="n">mid</span>
+<span class="linenos">10</span>        <span class="k">else</span><span class="p">:</span>
+<span class="linenos">11</span>            <span class="n">left</span> <span class="o">=</span> <span class="n">mid</span> <span class="o">+</span> <span class="mi">1</span>
+<span class="linenos">12</span>    <span class="k">return</span> <span class="n">left</span>
 </pre></div>
 </div>
-</section>
+<p>For maximal conditions:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="linenos"> 1</span><span class="k">def</span><span class="w"> </span><span class="nf">binary_search</span><span class="p">(</span><span class="n">array</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="linenos"> 2</span>    <span class="k">def</span><span class="w"> </span><span class="nf">condition</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="linenos"> 3</span>        <span class="k">pass</span>
+<span class="linenos"> 4</span>
+<span class="linenos"> 5</span>    <span class="n">left</span><span class="p">,</span> <span class="n">right</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">search_space</span><span class="p">),</span> <span class="nb">max</span><span class="p">(</span><span class="n">search_space</span><span class="p">)</span> <span class="c1"># could be [0, n], [1, n] etc. Depends on problem</span>
+<span class="linenos"> 6</span>    <span class="k">while</span> <span class="n">left</span> <span class="o">&lt;</span> <span class="n">right</span><span class="p">:</span>
+<span class="linenos"> 7</span>        <span class="n">mid</span> <span class="o">=</span> <span class="n">left</span> <span class="o">+</span> <span class="p">(</span><span class="n">right</span> <span class="o">-</span> <span class="n">left</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span>
+<span class="linenos"> 8</span>        <span class="k">if</span> <span class="n">condition</span><span class="p">(</span><span class="n">mid</span><span class="p">):</span>
+<span class="linenos"> 9</span>            <span class="n">left</span> <span class="o">=</span> <span class="n">mid</span> <span class="o">+</span> <span class="mi">1</span>
+<span class="linenos">10</span>        <span class="k">else</span><span class="p">:</span>
+<span class="linenos">11</span>            <span class="n">right</span> <span class="o">=</span> <span class="n">mid</span>
+<span class="linenos">12</span>    <span class="k">return</span> <span class="n">left</span> <span class="o">-</span> <span class="mi">1</span>
+</pre></div>
+</div>
 </section>
 </section>
 <section id="bisect-library">
@@ -649,11 +658,7 @@ document.write(`
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#when-to-use">When to use</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#algorithm">Algorithm</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#finding-an-exact-target">Finding an Exact Target</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#finding-a-boundary">Finding a Boundary</a><ul class="nav section-nav flex-column">
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#find-the-first-true">Find the First True</a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#find-the-last-true">Find the Last True</a></li>
-</ul>
-</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#finding-a-boundary">Finding a Boundary</a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bisect-library">Bisect Library</a></li>
