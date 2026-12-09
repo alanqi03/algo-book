@@ -23,6 +23,8 @@ class StartWorker {
 | `BlockingQueue` | Wait for items or free space | Hand work to another thread or lend reusable objects. |
 | `Condition`, `wait()` / `notifyAll()` | Wait until a rule about shared state holds | The waiting rule needs more than a queue or permit count. |
 | `ExecutorService`, `Future` | Run tasks and track their results | Manage background work and worker shutdown. |
+| `FutureTask` | Wrap work and expose its eventual result | Hand a task to a thread as a `Runnable` and still get a result back. |
+| `CompletableFuture` | Connect steps that run as results become available | Transform a result, start the next async step, or combine independent results. |
 
 ## AtomicInteger and AtomicBoolean
 
@@ -276,5 +278,64 @@ class BackgroundCalculation {
 ```
 
 `newFixedThreadPool()` limits the number of workers and uses an unbounded work queue. For overload protection, use a bounded queue and a rejection policy.
+
+## FutureTask
+
+A `FutureTask<V>` is both the work to run and the handle you use to get its result. Think of it as a job with a claim ticket attached. The worker runs the job, and the caller can use the same object to collect the result later.
+
+Creating the task just wraps the work. Start a thread with it or pass it to an executor with `execute(task)`. Calling `task.run()` directly runs it on the current thread.
+
+```java
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
+
+class FutureTaskExample {
+    public static void main(String[] args)
+            throws InterruptedException, ExecutionException {
+        FutureTask<Integer> countItems = new FutureTask<>(() -> 6 * 7);
+        Thread worker = new Thread(countItems, "inventory-worker");
+        worker.start();
+
+        System.out.println("Checking inventory...");
+        System.out.println("Total items: " + countItems.get()); // 42
+    }
+}
+```
+
+`get()` waits if the result is still pending and throws `ExecutionException` if the work failed. A completed task is finished for good in normal use, so create a new one for another run. Use `FutureTask` when you need to hand work to a `Thread` or `Executor.execute()` yourself. If you already use `ExecutorService.submit()`, its returned `Future` is usually enough. [FutureTask API](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/FutureTask.html)
+
+## CompletableFuture
+
+A `CompletableFuture<V>` also represents a result that may arrive later. You can tell it what to do when the result arrives. Instead of waiting after each step, connect the steps first and wait at the end only if the caller needs the final answer right away.
+
+- **`supplyAsync()`** starts work that returns a value.
+- **`thenApply()`** transforms the value, like turning a number into a display string.
+- **`thenCompose()`** starts a second async operation that depends on the first result and gives you one future for the final result.
+- **`thenCombine()`** uses the results of two futures when both are ready.
+- **`exceptionally()`** supplies a fallback if an earlier step fails.
+
+Here, fetching the price and shipping fee are independent jobs. Start both before waiting for either.
+
+```java
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+class CompletableFutureExample {
+    public static void main(String[] args) {
+        try (ExecutorService workers = Executors.newFixedThreadPool(2)) {
+            var price = CompletableFuture.supplyAsync(() -> 25, workers);
+            var shipping = CompletableFuture.supplyAsync(() -> 5, workers);
+
+            var summary = price.thenCombine(shipping, Integer::sum)
+                .thenApply(total -> "Order total: $" + total);
+
+            System.out.println(summary.join()); // Order total: $30
+        }
+    }
+}
+```
+
+The example passes an executor explicitly. `supplyAsync()` normally uses the common pool when you omit it. A step such as `thenApply()` may run on the thread that completes the previous step. Use `thenApplyAsync(fn, workers)` to schedule it through a chosen executor. `join()` waits and wraps a failed computation in an unchecked `CompletionException`. [CompletableFuture API](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CompletableFuture.html)
 
 [Java concurrency package](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/package-summary.html) · [Condition API](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/Condition.html)

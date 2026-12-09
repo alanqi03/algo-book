@@ -445,6 +445,8 @@ document.write(`
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#condition-variables">Condition Variables</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#volatile">volatile</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#executorservice-and-future">ExecutorService and Future</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#futuretask">FutureTask</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#completablefuture">CompletableFuture</a></li>
 </ul>
             </nav>
         </div>
@@ -504,6 +506,14 @@ document.write(`
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ExecutorService</span></code>, <code class="docutils literal notranslate"><span class="pre">Future</span></code></p></td>
 <td><p>Run tasks and track their results</p></td>
 <td><p>Manage background work and worker shutdown.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">FutureTask</span></code></p></td>
+<td><p>Wrap work and expose its eventual result</p></td>
+<td><p>Hand a task to a thread as a <code class="docutils literal notranslate"><span class="pre">Runnable</span></code> and still get a result back.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CompletableFuture</span></code></p></td>
+<td><p>Connect steps that run as results become available</p></td>
+<td><p>Transform a result, start the next async step, or combine independent results.</p></td>
 </tr>
 </tbody>
 </table>
@@ -743,6 +753,60 @@ document.write(`
 </pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">newFixedThreadPool()</span></code> limits the number of workers and uses an unbounded work queue. For overload protection, use a bounded queue and a rejection policy.</p>
+</section>
+<section id="futuretask">
+<h2>FutureTask<a class="headerlink" href="#futuretask" title="Link to this heading">#</a></h2>
+<p>A <code class="docutils literal notranslate"><span class="pre">FutureTask&lt;V&gt;</span></code> is both the work to run and the handle you use to get its result. Think of it as a job with a claim ticket attached. The worker runs the job, and the caller can use the same object to collect the result later.</p>
+<p>Creating the task just wraps the work. Start a thread with it or pass it to an executor with <code class="docutils literal notranslate"><span class="pre">execute(task)</span></code>. Calling <code class="docutils literal notranslate"><span class="pre">task.run()</span></code> directly runs it on the current thread.</p>
+<div class="highlight-java notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.concurrent.ExecutionException</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.concurrent.FutureTask</span><span class="p">;</span>
+
+<span class="kd">class</span> <span class="nc">FutureTaskExample</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span>
+<span class="w">            </span><span class="kd">throws</span><span class="w"> </span><span class="n">InterruptedException</span><span class="p">,</span><span class="w"> </span><span class="n">ExecutionException</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">FutureTask</span><span class="o">&lt;</span><span class="n">Integer</span><span class="o">&gt;</span><span class="w"> </span><span class="n">countItems</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">FutureTask</span><span class="o">&lt;&gt;</span><span class="p">(()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="mi">6</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">7</span><span class="p">);</span>
+<span class="w">        </span><span class="n">Thread</span><span class="w"> </span><span class="n">worker</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Thread</span><span class="p">(</span><span class="n">countItems</span><span class="p">,</span><span class="w"> </span><span class="s">"inventory-worker"</span><span class="p">);</span>
+<span class="w">        </span><span class="n">worker</span><span class="p">.</span><span class="na">start</span><span class="p">();</span>
+
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"Checking inventory..."</span><span class="p">);</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">"Total items: "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">countItems</span><span class="p">.</span><span class="na">get</span><span class="p">());</span><span class="w"> </span><span class="c1">// 42</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">get()</span></code> waits if the result is still pending and throws <code class="docutils literal notranslate"><span class="pre">ExecutionException</span></code> if the work failed. A completed task is finished for good in normal use, so create a new one for another run. Use <code class="docutils literal notranslate"><span class="pre">FutureTask</span></code> when you need to hand work to a <code class="docutils literal notranslate"><span class="pre">Thread</span></code> or <code class="docutils literal notranslate"><span class="pre">Executor.execute()</span></code> yourself. If you already use <code class="docutils literal notranslate"><span class="pre">ExecutorService.submit()</span></code>, its returned <code class="docutils literal notranslate"><span class="pre">Future</span></code> is usually enough. <a class="reference external" href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/FutureTask.html">FutureTask API</a></p>
+</section>
+<section id="completablefuture">
+<h2>CompletableFuture<a class="headerlink" href="#completablefuture" title="Link to this heading">#</a></h2>
+<p>A <code class="docutils literal notranslate"><span class="pre">CompletableFuture&lt;V&gt;</span></code> also represents a result that may arrive later. You can tell it what to do when the result arrives. Instead of waiting after each step, connect the steps first and wait at the end only if the caller needs the final answer right away.</p>
+<ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">supplyAsync()</span></code></strong> starts work that returns a value.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">thenApply()</span></code></strong> transforms the value, like turning a number into a display string.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">thenCompose()</span></code></strong> starts a second async operation that depends on the first result and gives you one future for the final result.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">thenCombine()</span></code></strong> uses the results of two futures when both are ready.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">exceptionally()</span></code></strong> supplies a fallback if an earlier step fails.</p></li>
+</ul>
+<p>Here, fetching the price and shipping fee are independent jobs. Start both before waiting for either.</p>
+<div class="highlight-java notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.concurrent.CompletableFuture</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.concurrent.ExecutorService</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.concurrent.Executors</span><span class="p">;</span>
+
+<span class="kd">class</span> <span class="nc">CompletableFutureExample</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="n">ExecutorService</span><span class="w"> </span><span class="n">workers</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Executors</span><span class="p">.</span><span class="na">newFixedThreadPool</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">var</span><span class="w"> </span><span class="n">price</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CompletableFuture</span><span class="p">.</span><span class="na">supplyAsync</span><span class="p">(()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="mi">25</span><span class="p">,</span><span class="w"> </span><span class="n">workers</span><span class="p">);</span>
+<span class="w">            </span><span class="kd">var</span><span class="w"> </span><span class="n">shipping</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CompletableFuture</span><span class="p">.</span><span class="na">supplyAsync</span><span class="p">(()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="n">workers</span><span class="p">);</span>
+
+<span class="w">            </span><span class="kd">var</span><span class="w"> </span><span class="n">summary</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">price</span><span class="p">.</span><span class="na">thenCombine</span><span class="p">(</span><span class="n">shipping</span><span class="p">,</span><span class="w"> </span><span class="n">Integer</span><span class="p">::</span><span class="n">sum</span><span class="p">)</span>
+<span class="w">                </span><span class="p">.</span><span class="na">thenApply</span><span class="p">(</span><span class="n">total</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="s">"Order total: $"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">total</span><span class="p">);</span>
+
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">summary</span><span class="p">.</span><span class="na">join</span><span class="p">());</span><span class="w"> </span><span class="c1">// Order total: $30</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>The example passes an executor explicitly. <code class="docutils literal notranslate"><span class="pre">supplyAsync()</span></code> normally uses the common pool when you omit it. A step such as <code class="docutils literal notranslate"><span class="pre">thenApply()</span></code> may run on the thread that completes the previous step. Use <code class="docutils literal notranslate"><span class="pre">thenApplyAsync(fn,</span> <span class="pre">workers)</span></code> to schedule it through a chosen executor. <code class="docutils literal notranslate"><span class="pre">join()</span></code> waits and wraps a failed computation in an unchecked <code class="docutils literal notranslate"><span class="pre">CompletionException</span></code>. <a class="reference external" href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CompletableFuture.html">CompletableFuture API</a></p>
 <p><a class="reference external" href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/package-summary.html">Java concurrency package</a> · <a class="reference external" href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/Condition.html">Condition API</a></p>
 </section>
 </section>
@@ -820,6 +884,8 @@ document.write(`
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#condition-variables">Condition Variables</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#volatile">volatile</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#executorservice-and-future">ExecutorService and Future</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#futuretask">FutureTask</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#completablefuture">CompletableFuture</a></li>
 </ul>
   </nav></div>
 
