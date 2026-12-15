@@ -441,6 +441,7 @@ document.write(`
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#write-a-pattern">Write a Pattern</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#build-or-reuse-a-pattern">Build or Reuse a Pattern</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#use-the-pattern">Use the Pattern</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#common-regex-patterns">Common Regex Patterns</a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#file-reading">File Reading</a></li>
@@ -554,6 +555,67 @@ document.write(`
 </pre></div>
 </div>
 <p>Use <code class="docutils literal notranslate"><span class="pre">search()</span></code> to find the first match anywhere, <code class="docutils literal notranslate"><span class="pre">findall()</span></code> to collect matches, <code class="docutils literal notranslate"><span class="pre">sub()</span></code> to replace them, and <code class="docutils literal notranslate"><span class="pre">fullmatch()</span></code> to check the entire string. <a class="reference external" href="https://docs.python.org/3/library/re.html">Python regex reference</a></p>
+</section>
+<section id="common-regex-patterns">
+<h3>Common Regex Patterns<a class="headerlink" href="#common-regex-patterns" title="Link to this heading">#</a></h3>
+<p>Use <code class="docutils literal notranslate"><span class="pre">re.fullmatch(pattern,</span> <span class="pre">text)</span></code> to validate the entire input. For example, <code class="docutils literal notranslate"><span class="pre">re.search()</span></code> could find six digits inside <code class="docutils literal notranslate"><span class="pre">&quot;1000000&quot;</span></code> and miss the fact that the number is too large.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Input</p></th>
+<th class="head"><p>Pattern</p></th>
+<th class="head"><p>Accepts</p></th>
+<th class="head"><p>Rejects</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Integer from 0 to 999999</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">r&quot;0|[1-9][0-9]{0,5}&quot;</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0</span></code>, <code class="docutils literal notranslate"><span class="pre">999999</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">007</span></code>, <code class="docutils literal notranslate"><span class="pre">1000000</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Integer from -999999 to 999999</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">r&quot;0|-?[1-9][0-9]{0,5}&quot;</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-42</span></code>, <code class="docutils literal notranslate"><span class="pre">0</span></code>, <code class="docutils literal notranslate"><span class="pre">42</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-0</span></code>, <code class="docutils literal notranslate"><span class="pre">-1000000</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>One to six digits, leading zeros allowed</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">r&quot;[0-9]{1,6}&quot;</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">007</span></code>, <code class="docutils literal notranslate"><span class="pre">123456</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-1</span></code>, <code class="docutils literal notranslate"><span class="pre">1234567</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Integer with an optional plus or minus sign</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">r&quot;[+-]?[0-9]+&quot;</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">+12</span></code>, <code class="docutils literal notranslate"><span class="pre">-3</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">+</span></code>, <code class="docutils literal notranslate"><span class="pre">1.5</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Number with an optional decimal part</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">r&quot;-?[0-9]+(?:\.[0-9]+)?&quot;</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-3.14</span></code>, <code class="docutils literal notranslate"><span class="pre">5</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">.5</span></code>, <code class="docutils literal notranslate"><span class="pre">5.</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Username of 3 to 16 characters starting with a letter</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">r&quot;[A-Za-z][A-Za-z0-9_]{2,15}&quot;</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ana_7</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">7ana</span></code>, <code class="docutils literal notranslate"><span class="pre">ab</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Here’s how the signed range works. The <code class="docutils literal notranslate"><span class="pre">|</span></code> separates two choices. Match <code class="docutils literal notranslate"><span class="pre">0</span></code> by itself, or match an optional minus sign (<code class="docutils literal notranslate"><span class="pre">-?</span></code>), a nonzero digit (<code class="docutils literal notranslate"><span class="pre">[1-9]</span></code>), and up to five more digits (<code class="docutils literal notranslate"><span class="pre">[0-9]{0,5}</span></code>). This keeps the total at six digits and rules out leading zeros.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+
+<span class="n">integer</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"0|-?[1-9][0-9]{0,5}"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">integer</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="s2">"-999999"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">)</span>  <span class="c1"># True</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">integer</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="s2">"0"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">)</span>        <span class="c1"># True</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">integer</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="s2">"1000000"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">)</span>  <span class="c1"># False</span>
+</pre></div>
+</div>
+<p>For a range like 18 to 65, it’s usually easier to check the format with regex and compare the value with Python.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">age</span> <span class="o">=</span> <span class="s2">"42"</span>
+<span class="k">if</span> <span class="n">re</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[0-9]</span><span class="si">{2}</span><span class="s2">"</span><span class="p">,</span> <span class="n">age</span><span class="p">)</span> <span class="ow">and</span> <span class="mi">18</span> <span class="o">&lt;=</span> <span class="nb">int</span><span class="p">(</span><span class="n">age</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">65</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Valid age"</span><span class="p">)</span>
+</pre></div>
+</div>
 </section>
 </section>
 <section id="file-reading">
@@ -703,6 +765,7 @@ document.write(`
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#write-a-pattern">Write a Pattern</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#build-or-reuse-a-pattern">Build or Reuse a Pattern</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#use-the-pattern">Use the Pattern</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#common-regex-patterns">Common Regex Patterns</a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#file-reading">File Reading</a></li>
